@@ -191,7 +191,7 @@ A service with no binding name or parameters marshals as a plain name, which is 
 
 ## API Compatibility
 
-The `capi manifests` commands send and receive manifest bytes without decoding them, so they work with any manifest that Cloud Foundry API v3.236.0 accepts. They call these endpoints:
+The `capi manifests` commands send and receive manifest bytes without decoding them, so they work with any manifest that Cloud Foundry API v3.238.0 accepts. They call these endpoints:
 
 - `/v3/spaces/{guid}/actions/apply_manifest` - Manifest application
 
@@ -199,7 +199,7 @@ The `capi manifests` commands send and receive manifest bytes without decoding t
 
 - `/v3/spaces/{guid}/manifest_diff` - Manifest diffing
 
-The Go types in `pkg/capi` model every key in the v3.236.0 app manifest reference, and both the reference example manifest and the example generated manifest decode under strict decoding and marshal back to the same YAML, apart from the label noted below. A few gaps remain, and they're worth knowing before we round-trip a manifest through the types:
+The Go types in `pkg/capi` model every key in the v3.238.0 app manifest reference, and both the reference example manifest and the example generated manifest decode under strict decoding and marshal back to the same YAML, apart from the label noted below. A few gaps remain, and they're worth knowing before we round-trip a manifest through the types:
 
 - Label and annotation values are strings, so a label written as `sensitive: true` comes back as `sensitive: "true"`.
 
