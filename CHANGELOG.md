@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `StackUpdateRequest` gains `Description` (`description`), so
+  `Stacks().Update` can set a stack's description. The API limits it to
+  250 characters; nil leaves it unchanged. (CF API v3.237.0)
+
 ## [3.236.2] - 2026-11-19
 
 Two error-handling fixes and one additive error type. A user-provided

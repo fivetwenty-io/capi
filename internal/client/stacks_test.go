@@ -242,6 +242,34 @@ func TestStacksClient_Update(t *testing.T) {
 	assert.Equal(t, testTrueString, capi.StringValue(stack.Metadata.Labels[testUpdatedValue]))
 }
 
+func TestStacksClient_UpdateDescription(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		var body map[string]any
+
+		err := json.NewDecoder(request.Body).Decode(&body)
+		assert.NoError(t, err)
+		assert.Equal(t, map[string]any{"description": testUbuntuJammyDescription}, body)
+
+		writer.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(writer).Encode(capi.Stack{
+			Resource:    capi.Resource{GUID: testStackGUID},
+			Description: testUbuntuJammyDescription,
+		})
+	}))
+	defer server.Close()
+
+	stacks := NewStacksClient(internalhttp.NewClient(server.URL, nil))
+	description := testUbuntuJammyDescription
+
+	stack, err := stacks.Update(context.Background(), testStackGUID, &capi.StackUpdateRequest{
+		Description: &description,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, testUbuntuJammyDescription, stack.Description)
+}
+
 func TestStacksClient_Delete(t *testing.T) {
 	t.Parallel()
 
