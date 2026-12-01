@@ -7,11 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.238.0] - 2026-12-01
+
+Targets CF API 3.238.0 (capi-release 1.253.0) and covers 3.237.0 and
+3.238.0. The one request change is a stack's description, which can now
+be updated. The other changes are server-side, listed below because
+callers may notice them.
+
 ### Added
 
 - `StackUpdateRequest` gains `Description` (`description`), so
   `Stacks().Update` can set a stack's description. The API limits it to
   250 characters; nil leaves it unchanged. (CF API v3.237.0)
+
+### Changed
+
+- The feature guides state compatibility with CF API v3.238.0. The
+  3.237.0 and 3.238.0 references add no manifest keys.
+- Server behavior changes in 3.237.0 and 3.238.0 that need no client code
+  but that callers may see:
+  - Custom stacks (experimental, behind the `diego_custom_stacks` feature
+    flag): an app's lifecycle `stack`, and the manifest `stack` key, can be
+    a `docker://` image URI, with registry credentials in the lifecycle
+    `credentials` map. Both are strings or maps in the client already, so
+    they pass through; the client has no test for them yet. (3.237.0)
+  - A database error in the request middleware returns 503 instead of a
+    raw 500. The client maps it to `ErrServerError` and retries it.
+    (3.237.0)
+  - An expired token can no longer be replayed on v3 upload endpoints.
+    (3.237.0)
+  - Manifest diffs hide credential maps, service binding parameters, and
+    environment variable values. (3.238.0)
 
 ## [3.236.2] - 2026-11-19
 
