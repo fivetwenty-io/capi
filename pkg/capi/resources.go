@@ -1163,6 +1163,9 @@ type StackUpdateRequest struct {
 	State *string `json:"state,omitempty" yaml:"state,omitempty"`
 	// StateReason is optional plain text describing the stack state change.
 	StateReason *string `json:"state_reason,omitempty" yaml:"state_reason,omitempty"`
+	// Description updates the stack description, at most 250 characters
+	// (CF API 3.237.0); nil leaves it unchanged.
+	Description *string `json:"description,omitempty" yaml:"description,omitempty"`
 	// Metadata updates labels/annotations; nil leaves it unchanged.
 	Metadata *Metadata `json:"metadata,omitempty" yaml:"metadata,omitempty"`
 }
