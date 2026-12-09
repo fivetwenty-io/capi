@@ -2,10 +2,15 @@ package cfclient_test
 
 import (
 	"context"
+	"crypto/tls"
 	"encoding/json"
+	"encoding/pem"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/fivetwenty-io/capi/v3/pkg/capi"
@@ -118,4 +123,75 @@ func TestClientIntegration(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "Test CF", info.Name)
 	assert.Equal(t, 3, info.Version)
+}
+
+// newTLS12OnlyRoot returns a TLS server limited to TLS 1.2 that answers the
+// CF root request used for UAA discovery, plus its CA in PEM form.
+func newTLS12OnlyRoot(t *testing.T) (*httptest.Server, string) {
+	t.Helper()
+
+	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"links":{"uaa":{"href":"https://uaa.example.org"}}}`))
+	}))
+	server.TLS = &tls.Config{MaxVersion: tls.VersionTLS12, MinVersion: tls.VersionTLS12} // #nosec G402 -- a deliberately TLS 1.2-only test server
+	server.StartTLS()
+	t.Cleanup(server.Close)
+
+	caPEM := string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: server.Certificate().Raw}))
+
+	return server, caPEM
+}
+
+func discoveryConfig(server *httptest.Server, caPEM string, minVersion uint16) *capi.Config {
+	return &capi.Config{
+		APIEndpoint:   server.URL,
+		Username:      "u",
+		Password:      "p",
+		CACertPEM:     caPEM,
+		TLSMinVersion: minVersion,
+	}
+}
+
+func TestTLSMinVersionAppliesToDiscovery(t *testing.T) {
+	t.Setenv("CAPI_DEV_MODE", "")
+
+	server, caPEM := newTLS12OnlyRoot(t)
+
+	_, err := cfclient.New(context.Background(), discoveryConfig(server, caPEM, tls.VersionTLS13))
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "discovering UAA endpoint")
+	assert.Contains(t, err.Error(), "protocol version")
+}
+
+func TestTLSMinVersionZeroKeepsDiscoveryDefault(t *testing.T) {
+	t.Setenv("CAPI_DEV_MODE", "")
+
+	server, caPEM := newTLS12OnlyRoot(t)
+
+	_, err := cfclient.New(context.Background(), discoveryConfig(server, caPEM, 0))
+	require.NoError(t, err)
+}
+
+func TestTLSMinVersionAppliesToDiscoveryWithoutCA(t *testing.T) {
+	t.Setenv("CAPI_DEV_MODE", "")
+
+	server, caPEM := newTLS12OnlyRoot(t)
+
+	certFile := filepath.Join(t.TempDir(), "ca.pem")
+	require.NoError(t, os.WriteFile(certFile, []byte(caPEM), 0o600))
+	t.Setenv("SSL_CERT_FILE", certFile)
+
+	_, err := cfclient.New(context.Background(), discoveryConfig(server, "", tls.VersionTLS13))
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "protocol version")
+
+	// macOS verifies against the system keychain and ignores
+	// SSL_CERT_FILE, so the success control only runs elsewhere.
+	if runtime.GOOS == "darwin" {
+		return
+	}
+
+	_, err = cfclient.New(context.Background(), discoveryConfig(server, "", 0))
+	require.NoError(t, err)
 }

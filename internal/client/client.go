@@ -100,13 +100,22 @@ type Client struct {
 	routing                   capi.RoutingClient
 }
 
+// effectiveMinTLSVersion returns the TLS minimum to enforce: the
+// configured minimum, never below TLS 1.2.
+func effectiveMinTLSVersion(configured uint16) uint16 {
+	return max(configured, tls.VersionTLS12)
+}
+
 // customTLSConfig returns a TLS config honoring the Config's trust
-// settings, or nil when no adjustment was requested. CACertPEM — verify
+// settings and TLSMinVersion, or nil when no adjustment was requested
+// (so the default client, TLS 1.2 minimum, applies). CACertPEM — verify
 // against the provided CA in addition to system roots — takes precedence
 // over SkipTLSVerify, which disables verification entirely and is only
 // honored when the CAPI_DEV_MODE environment gate allows it (the same
 // gate UAA discovery uses).
 func customTLSConfig(config *capi.Config) *tls.Config {
+	minVersion := effectiveMinTLSVersion(config.TLSMinVersion)
+
 	if config.CACertPEM != "" {
 		pool, err := x509.SystemCertPool()
 		if pool == nil || err != nil {
@@ -115,18 +124,24 @@ func customTLSConfig(config *capi.Config) *tls.Config {
 
 		pool.AppendCertsFromPEM([]byte(config.CACertPEM))
 
-		return &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}
+		return &tls.Config{RootCAs: pool, MinVersion: minVersion}
 	}
 
-	if !config.SkipTLSVerify {
+	if !config.SkipTLSVerify || !devModeEnabled() {
+		return plainTLSConfig(minVersion, config.TLSMinVersion)
+	}
+
+	return &tls.Config{InsecureSkipVerify: true, MinVersion: minVersion} // #nosec G402 -- gated by CAPI_DEV_MODE
+}
+
+// plainTLSConfig is the config for a client with default trust: nil unless
+// a TLS minimum was requested.
+func plainTLSConfig(minVersion, configured uint16) *tls.Config {
+	if configured == 0 {
 		return nil
 	}
 
-	if !devModeEnabled() {
-		return nil
-	}
-
-	return &tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS12} // #nosec G402 -- gated by CAPI_DEV_MODE
+	return &tls.Config{MinVersion: minVersion}
 }
 
 // customTLSHTTPClient wraps customTLSConfig in an HTTP client; nil when
