@@ -59,6 +59,9 @@ type Client struct {
 	baseURL      string
 	logger       capi.Logger
 	apiLinks     map[string]string
+	// logCacheClient applies the Config's TLS settings to log-cache
+	// requests, which bypass the API HTTP client; nil means default TLS.
+	logCacheClient *nethttp.Client
 
 	// Resource clients
 	apps                      capi.AppsClient
@@ -325,6 +328,8 @@ func New(ctx context.Context, config *capi.Config) (*Client, error) {
 		tokenManager: tokenManager,
 		baseURL:      config.APIEndpoint,
 		logger:       config.Logger,
+
+		logCacheClient: tokenHTTPClient(config),
 	}
 
 	// Initialize resource clients
@@ -360,6 +365,8 @@ func NewWithTokenManager(config *capi.Config, tokenManager auth.TokenManager) (*
 		tokenManager: tokenManager,
 		baseURL:      config.APIEndpoint,
 		logger:       config.Logger,
+
+		logCacheClient: tokenHTTPClient(config),
 	}
 
 	// Initialize resource clients
@@ -394,7 +401,9 @@ func (c *Client) FetchAPILinks(ctx context.Context) error {
 
 		c.apiLinks = apiLinks
 		// Re-initialize apps client with API links
-		c.apps = NewAppsClientWithLinks(c.httpClient, apiLinks)
+		appsClient := NewAppsClientWithLinks(c.httpClient, apiLinks)
+		appsClient.logCacheClient = c.logCacheClient
+		c.apps = appsClient
 	}
 
 	return nil
@@ -686,7 +695,9 @@ func (c *Client) GetToken(ctx context.Context) (string, error) {
 func (c *Client) initializeResourceClients() {
 	c.organizations = NewOrganizationsClient(c.httpClient)
 	c.spaces = NewSpacesClient(c.httpClient)
-	c.apps = NewAppsClient(c.httpClient)
+	appsClient := NewAppsClient(c.httpClient)
+	appsClient.logCacheClient = c.logCacheClient
+	c.apps = appsClient
 	c.processes = NewProcessesClient(c.httpClient)
 	c.tasks = NewTasksClient(c.httpClient)
 	c.packages = NewPackagesClient(c.httpClient)

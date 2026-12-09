@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `CACertPEM`. The effective minimum is never below TLS 1.2, and zero
   keeps the existing behavior.
 
+### Changed
+
+- Log-cache requests (`GetRecentLogs` and the log streaming calls) now use
+  the client's TLS settings (`TLSMinVersion`, `CACertPEM`, `SkipTLSVerify`)
+  instead of the default HTTP client, so a private CA is trusted there too.
+
 ## [3.238.0] - 2026-12-01
 
 Targets CF API 3.238.0 (capi-release 1.253.0) and covers 3.237.0 and

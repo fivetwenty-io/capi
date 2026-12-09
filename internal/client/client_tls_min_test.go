@@ -8,8 +8,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
+	"sync/atomic"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -129,7 +131,100 @@ func TestTLSMinVersionAppliesWithoutCA(t *testing.T) {
 		return
 	}
 
+	runTrustChild(t, "TestTLSMinVersionNoCAChild", certFile, server.URL)
+}
+
+// runTrustChild re-runs the named test in a fresh process whose system trust
+// store is read from certFile: Go loads SSL_CERT_FILE once per process, so
+// an earlier test may already have fixed the pool in this one.
+func runTrustChild(t *testing.T, name, certFile, serverURL string) {
+	t.Helper()
+
+	cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^"+name+"$", "-test.v") //nolint:gosec // re-runs this test binary
+
+	cmd.Env = append(os.Environ(), "SSL_CERT_FILE="+certFile, "TLSMIN_CHILD_URL="+serverURL)
+
+	out, err := cmd.CombinedOutput()
+	require.NoError(t, err, string(out))
+	assert.Contains(t, string(out), "--- PASS: "+name)
+}
+
+// TestTLSMinVersionNoCAChild is the success control for the no-CA path; it
+// only runs as the child of TestTLSMinVersionAppliesWithoutCA.
+func TestTLSMinVersionNoCAChild(t *testing.T) {
+	t.Parallel()
+
+	serverURL := os.Getenv("TLSMIN_CHILD_URL")
+	if serverURL == "" {
+		t.Skip("runs as a child of TestTLSMinVersionAppliesWithoutCA")
+	}
+
+	require.NoError(t, listOrganizations(t, selfSignedConfig(serverURL, false)))
+}
+
+// TestTLSMinVersionAppliesToAPIRequests uses a static token, so the token
+// fetch cannot be the connection that fails: the API call itself must.
+func TestTLSMinVersionAppliesToAPIRequests(t *testing.T) {
+	t.Parallel()
+
+	server := newTLS12OnlyCF(t)
+	config := &capi.Config{
+		APIEndpoint:   server.URL,
+		AccessToken:   tlsMinToken,
+		CACertPEM:     serverCAPEM(t, server),
+		TLSMinVersion: tls.VersionTLS13,
+	}
+
+	err := listOrganizations(t, config)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "protocol version")
+
 	config.TLSMinVersion = 0
 
 	require.NoError(t, listOrganizations(t, config))
+}
+
+// logCacheHits runs GetRecentLogs against an API server that advertises a
+// TLS 1.2-only log-cache server, and returns how many requests reached it.
+func logCacheHits(t *testing.T, minVersion uint16) int64 {
+	t.Helper()
+
+	var hits atomic.Int64
+
+	logCache := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hits.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"envelopes":{"batch":[]}}`))
+	}))
+	logCache.TLS = &tls.Config{MaxVersion: tls.VersionTLS12, MinVersion: tls.VersionTLS12} // #nosec G402 -- a deliberately TLS 1.2-only test server
+	logCache.StartTLS()
+	t.Cleanup(logCache.Close)
+
+	api := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+			"links": map[string]interface{}{"log_cache": map[string]string{"href": logCache.URL}},
+		})
+	}))
+	t.Cleanup(api.Close)
+
+	cfClient, err := client.New(context.Background(), &capi.Config{
+		APIEndpoint:         api.URL,
+		AccessToken:         tlsMinToken,
+		CACertPEM:           serverCAPEM(t, api),
+		TLSMinVersion:       minVersion,
+		FetchAPILinksOnInit: true,
+	})
+	require.NoError(t, err)
+
+	_, _ = cfClient.Apps().GetRecentLogs(context.Background(), "app-guid", 10)
+
+	return hits.Load()
+}
+
+func TestTLSMinVersionAppliesToLogCache(t *testing.T) {
+	t.Parallel()
+
+	assert.Zero(t, logCacheHits(t, tls.VersionTLS13), "log-cache connection must fail the TLS 1.3 minimum")
+	assert.Equal(t, int64(1), logCacheHits(t, 0))
 }

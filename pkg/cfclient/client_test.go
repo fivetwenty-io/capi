@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"testing"
@@ -192,6 +193,28 @@ func TestTLSMinVersionAppliesToDiscoveryWithoutCA(t *testing.T) {
 		return
 	}
 
-	_, err = cfclient.New(context.Background(), discoveryConfig(server, "", 0))
+	// Go loads SSL_CERT_FILE once per process, so the success control runs
+	// in a fresh one.
+	name := "TestTLSMinVersionDiscoveryNoCAChild"
+	cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^"+name+"$", "-test.v") //nolint:gosec // re-runs this test binary
+
+	cmd.Env = append(os.Environ(), "SSL_CERT_FILE="+certFile, "TLSMIN_CHILD_URL="+server.URL)
+
+	out, err := cmd.CombinedOutput()
+	require.NoError(t, err, string(out))
+	assert.Contains(t, string(out), "--- PASS: "+name)
+}
+
+// TestTLSMinVersionDiscoveryNoCAChild is the success control for the no-CA
+// path; it only runs as the child of TestTLSMinVersionAppliesToDiscoveryWithoutCA.
+func TestTLSMinVersionDiscoveryNoCAChild(t *testing.T) {
+	t.Parallel()
+
+	serverURL := os.Getenv("TLSMIN_CHILD_URL")
+	if serverURL == "" {
+		t.Skip("runs as a child of TestTLSMinVersionAppliesToDiscoveryWithoutCA")
+	}
+
+	_, err := cfclient.New(context.Background(), &capi.Config{APIEndpoint: serverURL, Username: "u", Password: "p"})
 	require.NoError(t, err)
 }

@@ -29,6 +29,9 @@ var (
 type AppsClient struct {
 	httpClient *internalhttp.Client
 	apiLinks   map[string]string
+	// logCacheClient carries the TLS settings for log-cache requests; nil
+	// means the default client.
+	logCacheClient *http.Client
 }
 
 // NewAppsClient creates a new apps client.
@@ -795,7 +798,10 @@ func (c *AppsClient) makeLogCacheRequest(ctx context.Context, endpoint string, q
 	}
 
 	// Make the HTTP request
-	client := &http.Client{Timeout: constants.DefaultHTTPTimeout}
+	client := c.logCacheClient
+	if client == nil {
+		client = &http.Client{Timeout: constants.DefaultHTTPTimeout}
+	}
 
 	resp, err := client.Do(req)
 	if err != nil {
