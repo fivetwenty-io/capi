@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.238.1] - 2026-12-09
+
+One additive client option and one TLS fix. `Config.TLSMinVersion` lets a
+caller raise the minimum TLS version for every connection the client
+opens, and log-cache requests now use the client's TLS settings instead
+of the default HTTP client. Callers that leave the option unset see no
+change on API, token or discovery connections. The CF API version this
+release targets is unchanged at 3.238.0.
+
 ### Added
 
 - `Config.TLSMinVersion` sets a minimum TLS version (for example
