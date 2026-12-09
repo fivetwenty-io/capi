@@ -37,7 +37,7 @@ func New(ctx context.Context, config *capi.Config) (capi.Client, error) {
 
 	// If we need authentication and don't have a token URL, discover the UAA endpoint
 	if needsAuth(config) && config.TokenURL == "" {
-		uaaURL, err := discoverUAAEndpoint(ctx, apiEndpoint, config.SkipTLSVerify, config.CACertPEM)
+		uaaURL, err := discoverUAAEndpoint(ctx, apiEndpoint, config.SkipTLSVerify, config.CACertPEM, config.TLSMinVersion)
 		if err != nil {
 			return nil, fmt.Errorf("discovering UAA endpoint: %w", err)
 		}
@@ -74,8 +74,11 @@ func isDevelopmentEnvironment() bool {
 // discoverUAAEndpoint discovers the UAA endpoint from the CF API root.
 // createDiscoveryHTTPClient creates an HTTP client for UAA endpoint discovery.
 // A CA certificate takes precedence over skipTLS: verification stays enabled
-// against the provided CA (plus system roots).
-func createDiscoveryHTTPClient(skipTLS bool, caCertPEM string) (*http.Client, error) {
+// against the provided CA (plus system roots). A non-zero minVersion is
+// enforced (never below TLS 1.2), also when neither option is set.
+func createDiscoveryHTTPClient(skipTLS bool, caCertPEM string, minVersion uint16) (*http.Client, error) {
+	effectiveMin := max(minVersion, tls.VersionTLS12)
+
 	httpClient := &http.Client{
 		Timeout: constants.ShortHTTPTimeout,
 	}
@@ -90,7 +93,7 @@ func createDiscoveryHTTPClient(skipTLS bool, caCertPEM string) (*http.Client, er
 			return nil, capi.ErrInvalidCACertPEM
 		}
 
-		httpClient.Transport = discoveryTransport(&tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12})
+		httpClient.Transport = discoveryTransport(&tls.Config{RootCAs: pool, MinVersion: effectiveMin})
 
 		return httpClient, nil
 	}
@@ -99,10 +102,14 @@ func createDiscoveryHTTPClient(skipTLS bool, caCertPEM string) (*http.Client, er
 		// Only allow insecure TLS in explicit development environments
 		if isDevelopmentEnvironment() {
 			httpClient.Transport = discoveryTransport(
-				&tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS12}) // #nosec G402 -- Protected by development environment check above
+				&tls.Config{InsecureSkipVerify: true, MinVersion: effectiveMin}) // #nosec G402 -- Protected by development environment check above
 		} else {
 			return nil, fmt.Errorf("%w (set CAPI_DEV_MODE=true)", capi.ErrSkipTLSOnlyInDev)
 		}
+	}
+
+	if minVersion != 0 && httpClient.Transport == nil {
+		httpClient.Transport = discoveryTransport(&tls.Config{MinVersion: effectiveMin})
 	}
 
 	return httpClient, nil
@@ -175,8 +182,8 @@ func fetchRootInfo(ctx context.Context, httpClient *http.Client, apiEndpoint str
 	return uaaURL, nil
 }
 
-func discoverUAAEndpoint(ctx context.Context, apiEndpoint string, skipTLS bool, caCertPEM string) (string, error) {
-	httpClient, err := createDiscoveryHTTPClient(skipTLS, caCertPEM)
+func discoverUAAEndpoint(ctx context.Context, apiEndpoint string, skipTLS bool, caCertPEM string, minVersion uint16) (string, error) {
+	httpClient, err := createDiscoveryHTTPClient(skipTLS, caCertPEM, minVersion)
 	if err != nil {
 		return "", err
 	}

@@ -198,6 +198,13 @@ type Config struct {
 	// environment variable CAPI_DEV_MODE is set to "true" or "1". Intended
 	// for local development; prefer CACertPEM for real foundations.
 	SkipTLSVerify bool
+	// TLSMinVersion: optional minimum TLS version (a crypto/tls constant
+	// such as tls.VersionTLS13) for every TLS connection the client opens:
+	// UAA discovery, token requests, and API requests. The effective
+	// minimum is the greater of this value and TLS 1.2. Zero keeps the
+	// default (TLS 1.2 through the Go standard library). It applies with
+	// or without CACertPEM and SkipTLSVerify.
+	TLSMinVersion uint16
 	// UserAgent: overrides the default User-Agent header sent by the client.
 	UserAgent string
 	// FetchAPILinksOnInit: when true, the client fetches /v3 on initialization

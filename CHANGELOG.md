@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Config.TLSMinVersion` sets a minimum TLS version (for example
+  `tls.VersionTLS13`) for every connection the client opens: UAA
+  discovery, token requests, and API requests. It applies with or without
+  `CACertPEM`. The effective minimum is never below TLS 1.2, and zero
+  keeps the existing behavior.
+
 ## [3.238.0] - 2026-12-01
 
 Targets CF API 3.238.0 (capi-release 1.253.0) and covers 3.237.0 and
