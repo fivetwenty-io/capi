@@ -335,6 +335,71 @@ func TestRoutesClient_List(t *testing.T) {
 	require.NotNil(t, result)
 }
 
+func TestRoutesClient_ListForApp(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		assert.Equal(t, "/v3/apps/app-guid/routes", request.URL.Path)
+		assert.Equal(t, "GET", request.Method)
+
+		query := request.URL.Query()
+		assert.Equal(t, "2", query.Get("page"))
+		assert.Equal(t, "api", query.Get("hosts"))
+		assert.Equal(t, "domain,space.organization", query.Get("include"))
+
+		writer.Header().Set("Content-Type", "application/json")
+		_, _ = writer.Write([]byte(`{
+			"pagination": {"total_results": 1, "total_pages": 1},
+			"resources": [{"guid": "route-1", "host": "api"}],
+			"included": {
+				"domains": [{"guid": "domain-1", "name": "example.com"}],
+				"spaces": [{"guid": "space-1", "name": "dev"}],
+				"organizations": [{"guid": "org-1", "name": "acme"}]
+			}
+		}`))
+	}))
+	defer server.Close()
+
+	client, err := New(context.Background(), &capi.Config{APIEndpoint: server.URL})
+	require.NoError(t, err)
+
+	params := capi.NewQueryParams().WithPage(2).WithFilter("hosts", "api")
+
+	list, err := client.Routes().ListForApp(context.Background(), testAppGUID, params,
+		capi.RouteIncludeDomain, capi.RouteIncludeSpaceOrganization)
+	require.NoError(t, err)
+	require.Len(t, list.Resources, 1)
+	assert.Equal(t, "route-1", list.Resources[0].GUID)
+
+	included, err := capi.RouteIncludedFrom(list)
+	require.NoError(t, err)
+	require.Len(t, included.Domains, 1)
+	assert.Equal(t, "example.com", included.Domains[0].Name)
+	require.Len(t, included.Spaces, 1)
+	assert.Equal(t, "dev", included.Spaces[0].Name)
+	require.Len(t, included.Organizations, 1)
+	assert.Equal(t, "acme", included.Organizations[0].Name)
+}
+
+func TestRoutesClient_ListForAppNotFound(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+		writer.Header().Set("Content-Type", "application/json")
+		writer.WriteHeader(http.StatusNotFound)
+		_, _ = writer.Write([]byte(`{"errors": [{"code": 10010, "title": "CF-ResourceNotFound", "detail": "App not found"}]}`))
+	}))
+	defer server.Close()
+
+	client, err := New(context.Background(), &capi.Config{APIEndpoint: server.URL})
+	require.NoError(t, err)
+
+	list, err := client.Routes().ListForApp(context.Background(), testAppGUID, nil)
+	require.ErrorContains(t, err, "listing routes for app")
+	require.ErrorContains(t, err, "App not found")
+	assert.Nil(t, list)
+}
+
 func TestRoutesClient_Update(t *testing.T) {
 	t.Parallel()
 
