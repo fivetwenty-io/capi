@@ -193,6 +193,10 @@ type RouteCRUDClient interface {
 	Create(ctx context.Context, request *RouteCreateRequest) (*Route, error)
 	Get(ctx context.Context, guid string, opts ...RouteGetOption) (*Route, error)
 	List(ctx context.Context, params *QueryParams, opts ...RouteListOption) (*ListResponse[Route], error)
+	// ListForApp lists the routes that have a destination pointing to an app.
+	// CF API versions that do not support include on this endpoint accept it
+	// and return no Included block.
+	ListForApp(ctx context.Context, appGUID string, params *QueryParams, opts ...RouteListOption) (*ListResponse[Route], error)
 	Update(ctx context.Context, guid string, request *RouteUpdateRequest) (*Route, error)
 	Delete(ctx context.Context, guid string) (*Job, error)
 }
