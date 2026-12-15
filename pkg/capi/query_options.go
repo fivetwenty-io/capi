@@ -133,7 +133,7 @@ type RouteGetOption interface {
 	routeGet()
 }
 
-// RouteListOption configures GET /v3/routes.
+// RouteListOption configures GET /v3/routes and GET /v3/apps/{guid}/routes.
 type RouteListOption interface {
 	QueryOption
 	routeList()

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Routes().ListForApp` lists the routes that have a destination pointing
+  to an app (`GET /v3/apps/:guid/routes`). It takes the same options as
+  `Routes().List`. CF API versions that do not support `include` on this
+  endpoint accept the parameter and return no included resources; use
+  `Routes().List` with `WithRouteAppGUIDs` to get them from those versions.
+  Code that implements the `RoutesClient` or `RouteCRUDClient` interface
+  needs to add the method.
+
 ## [3.238.1] - 2026-12-09
 
 One additive client option and one TLS fix. `Config.TLSMinVersion` lets a

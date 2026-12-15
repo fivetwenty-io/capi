@@ -86,6 +86,32 @@ func (c *RoutesClient) List(ctx context.Context, params *capi.QueryParams, opts 
 	return &result, nil
 }
 
+// ListForApp lists the routes that have a destination pointing to an app.
+func (c *RoutesClient) ListForApp(ctx context.Context, appGUID string, params *capi.QueryParams, opts ...capi.RouteListOption) (*capi.ListResponse[capi.Route], error) {
+	path := fmt.Sprintf("/v3/apps/%s/routes", appGUID)
+
+	var queryParams url.Values
+	if params != nil {
+		queryParams = params.ToValues()
+	}
+
+	queryParams = capi.ApplyQueryOptions(queryParams, opts)
+
+	resp, err := c.httpClient.Get(ctx, path, queryParams)
+	if err != nil {
+		return nil, fmt.Errorf("listing routes for app: %w", err)
+	}
+
+	var result capi.ListResponse[capi.Route]
+
+	err = json.Unmarshal(resp.Body, &result)
+	if err != nil {
+		return nil, fmt.Errorf("parsing routes list response: %w", err)
+	}
+
+	return &result, nil
+}
+
 // Update updates a route's metadata.
 func (c *RoutesClient) Update(ctx context.Context, guid string, request *capi.RouteUpdateRequest) (*capi.Route, error) {
 	path := "/v3/routes/" + guid
