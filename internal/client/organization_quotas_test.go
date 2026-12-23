@@ -70,7 +70,7 @@ func TestOrganizationQuotasClient_Get(t *testing.T) {
 			},
 		}
 
-		_ = json.NewEncoder(writer).Encode(quota)
+		assert.NoError(t, json.NewEncoder(writer).Encode(quota))
 	}))
 	defer server.Close()
 
@@ -157,7 +157,7 @@ func TestOrganizationQuotasClient_List(t *testing.T) {
 			},
 		}
 
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -253,7 +253,7 @@ func TestOrganizationQuotasClient_ApplyToOrganizations(t *testing.T) {
 			Data: requestBody.Data,
 		}
 
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 

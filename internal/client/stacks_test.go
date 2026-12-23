@@ -52,7 +52,7 @@ func TestStacksClient_Create(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(writer).Encode(stack)
+		assert.NoError(t, json.NewEncoder(writer).Encode(stack))
 	}))
 	defer server.Close()
 
@@ -100,7 +100,7 @@ func TestStacksClient_Get(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(stack)
+		assert.NoError(t, json.NewEncoder(writer).Encode(stack))
 	}))
 	defer server.Close()
 
@@ -161,7 +161,7 @@ func TestStacksClient_List(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -216,7 +216,7 @@ func TestStacksClient_Update(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(stack)
+		assert.NoError(t, json.NewEncoder(writer).Encode(stack))
 	}))
 	defer server.Close()
 
@@ -253,10 +253,10 @@ func TestStacksClient_UpdateDescription(t *testing.T) {
 		assert.Equal(t, map[string]any{"description": testUbuntuJammyDescription}, body)
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(capi.Stack{
+		assert.NoError(t, json.NewEncoder(writer).Encode(capi.Stack{
 			Resource:    capi.Resource{GUID: testStackGUID},
 			Description: testUbuntuJammyDescription,
-		})
+		}))
 	}))
 	defer server.Close()
 
@@ -326,7 +326,7 @@ func TestStacksClient_ListApps(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 

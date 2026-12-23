@@ -81,7 +81,7 @@ func TestClient_Do(t *testing.T) {
 			assert.Equal(t, "application/json", request.Header.Get("Accept"))
 
 			response := map[string]string{"guid": "app-guid", testFieldName: testAppNameValue}
-			_ = json.NewEncoder(writer).Encode(response)
+			assert.NoError(t, json.NewEncoder(writer).Encode(response))
 		}))
 		defer server.Close()
 
@@ -172,7 +172,7 @@ func TestClient_Do(t *testing.T) {
 					},
 				},
 			}
-			_ = json.NewEncoder(writer).Encode(response)
+			assert.NoError(t, json.NewEncoder(writer).Encode(response))
 		}))
 		defer server.Close()
 
@@ -223,7 +223,7 @@ func TestClient_Do(t *testing.T) {
 
 		server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 			writer.WriteHeader(http.StatusOK)
-			_ = json.NewEncoder(writer).Encode(map[string]string{"result": "ok"})
+			assert.NoError(t, json.NewEncoder(writer).Encode(map[string]string{"result": "ok"}))
 		}))
 		defer server.Close()
 

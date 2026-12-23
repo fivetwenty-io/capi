@@ -137,7 +137,7 @@ func TestClient_GetInfo(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(info)
+		assert.NoError(t, json.NewEncoder(writer).Encode(info))
 	}))
 	defer server.Close()
 
@@ -181,7 +181,7 @@ func TestClient_GetRootInfo(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(rootInfo)
+		assert.NoError(t, json.NewEncoder(writer).Encode(rootInfo))
 	}))
 	defer server.Close()
 
@@ -272,7 +272,7 @@ func TestClient_GetUsageSummary(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(summary)
+		assert.NoError(t, json.NewEncoder(writer).Encode(summary))
 	}))
 	defer server.Close()
 
@@ -307,7 +307,7 @@ func TestClient_ClearBuildpackCache(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusAccepted)
-		_ = json.NewEncoder(writer).Encode(job)
+		assert.NoError(t, json.NewEncoder(writer).Encode(job))
 	}))
 	defer server.Close()
 

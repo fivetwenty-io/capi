@@ -56,7 +56,7 @@ func TestSecurityGroupsClient_Create(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(writer).Encode(securityGroup)
+		assert.NoError(t, json.NewEncoder(writer).Encode(securityGroup))
 	}))
 	defer server.Close()
 
@@ -139,7 +139,7 @@ func TestSecurityGroupsClient_Get(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(securityGroup)
+		assert.NoError(t, json.NewEncoder(writer).Encode(securityGroup))
 	}))
 	defer server.Close()
 
@@ -206,7 +206,7 @@ func TestSecurityGroupsClient_List(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -261,7 +261,7 @@ func TestSecurityGroupsClient_Update(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(securityGroup)
+		assert.NoError(t, json.NewEncoder(writer).Encode(securityGroup))
 	}))
 	defer server.Close()
 
@@ -336,7 +336,7 @@ func TestSecurityGroupsClient_BindRunningSpaces(t *testing.T) {
 		response := capi.ToManyRelationship(requestBody)
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -385,7 +385,7 @@ func TestSecurityGroupsClient_BindStagingSpaces(t *testing.T) {
 		response := capi.ToManyRelationship(requestBody)
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 

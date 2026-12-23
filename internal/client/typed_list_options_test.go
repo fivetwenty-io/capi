@@ -25,7 +25,7 @@ func captureQueryServer[T any](t *testing.T, captured *url.Values) *httptest.Ser
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_ = json.NewEncoder(w).Encode(capi.ListResponse[T]{})
+		assert.NoError(t, json.NewEncoder(w).Encode(capi.ListResponse[T]{}))
 	}))
 }
 

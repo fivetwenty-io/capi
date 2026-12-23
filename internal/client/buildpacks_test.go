@@ -70,7 +70,7 @@ func TestBuildpacksClient_Create(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(writer).Encode(buildpack)
+		assert.NoError(t, json.NewEncoder(writer).Encode(buildpack))
 	}))
 	defer server.Close()
 
@@ -128,7 +128,7 @@ func TestBuildpacksClient_Get(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(buildpack)
+		assert.NoError(t, json.NewEncoder(writer).Encode(buildpack))
 	}))
 	defer server.Close()
 
@@ -205,7 +205,7 @@ func TestBuildpacksClient_List(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -269,7 +269,7 @@ func TestBuildpacksClient_Update(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(buildpack)
+		assert.NoError(t, json.NewEncoder(writer).Encode(buildpack))
 	}))
 	defer server.Close()
 
@@ -375,7 +375,7 @@ func TestBuildpacksClient_Upload(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusAccepted)
-		_ = json.NewEncoder(writer).Encode(buildpack)
+		assert.NoError(t, json.NewEncoder(writer).Encode(buildpack))
 	}))
 	defer server.Close()
 
@@ -450,7 +450,7 @@ func TestBuildpacksClient_CreateWithCNBLifecycle(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(writer).Encode(buildpack)
+		assert.NoError(t, json.NewEncoder(writer).Encode(buildpack))
 	}))
 	defer server.Close()
 

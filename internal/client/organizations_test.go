@@ -39,7 +39,7 @@ func TestOrganizationsClient_Create(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(writer).Encode(org)
+		assert.NoError(t, json.NewEncoder(writer).Encode(org))
 	}))
 	defer server.Close()
 
@@ -70,7 +70,7 @@ func TestOrganizationsClient_Get(t *testing.T) {
 			Suspended: false,
 		}
 
-		_ = json.NewEncoder(writer).Encode(org)
+		assert.NoError(t, json.NewEncoder(writer).Encode(org))
 	}))
 	defer server.Close()
 
@@ -111,7 +111,7 @@ func TestOrganizationsClient_List(t *testing.T) {
 			},
 		}
 
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -186,7 +186,7 @@ func TestOrganizationsClient_GetUsageSummary(t *testing.T) {
 		summary.UsageSummary.StartedInstances = 5
 		summary.UsageSummary.MemoryInMB = 1024
 
-		_ = json.NewEncoder(writer).Encode(summary)
+		assert.NoError(t, json.NewEncoder(writer).Encode(summary))
 	}))
 	defer server.Close()
 
@@ -225,7 +225,7 @@ func TestOrganizationsClient_ListUsers(t *testing.T) {
 			},
 		}
 
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 

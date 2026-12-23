@@ -110,7 +110,7 @@ func RunCreateTests[TRequest, TResponse any](
 				writer.WriteHeader(testCase.StatusCode)
 
 				if testCase.Response != nil {
-					_ = json.NewEncoder(writer).Encode(testCase.Response)
+					assert.NoError(t, json.NewEncoder(writer).Encode(testCase.Response))
 				}
 			}))
 			defer server.Close()
@@ -164,9 +164,9 @@ func RunGetTests[TResponse any](
 							},
 						},
 					}
-					_ = json.NewEncoder(writer).Encode(errorResponse)
+					assert.NoError(t, json.NewEncoder(writer).Encode(errorResponse))
 				} else if testCase.Response != nil {
-					_ = json.NewEncoder(writer).Encode(testCase.Response)
+					assert.NoError(t, json.NewEncoder(writer).Encode(testCase.Response))
 				}
 			}))
 			defer server.Close()
@@ -217,7 +217,7 @@ func RunUpdateTests[TRequest, TResponse any](
 				writer.WriteHeader(testCase.StatusCode)
 
 				if testCase.Response != nil {
-					_ = json.NewEncoder(writer).Encode(testCase.Response)
+					assert.NoError(t, json.NewEncoder(writer).Encode(testCase.Response))
 				}
 			}))
 			defer server.Close()
@@ -261,7 +261,7 @@ func RunDeleteTests(
 				writer.WriteHeader(testCase.StatusCode)
 
 				if testCase.Response != nil {
-					_ = json.NewEncoder(writer).Encode(testCase.Response)
+					assert.NoError(t, json.NewEncoder(writer).Encode(testCase.Response))
 				}
 			}))
 			defer server.Close()
@@ -302,7 +302,7 @@ func RunDeleteJobTests(
 				writer.WriteHeader(testCase.StatusCode)
 
 				if testCase.Response != nil {
-					_ = json.NewEncoder(writer).Encode(testCase.Response)
+					assert.NoError(t, json.NewEncoder(writer).Encode(testCase.Response))
 				}
 			}))
 			defer server.Close()
@@ -447,7 +447,7 @@ func RunRelationshipTests(t *testing.T, tests []TestRelationshipOperation) {
 					Data: req.Data,
 				}
 
-				_ = json.NewEncoder(writer).Encode(relationship)
+				assert.NoError(t, json.NewEncoder(writer).Encode(relationship))
 			}))
 			defer server.Close()
 
@@ -589,7 +589,7 @@ func RunNameUpdateTest[TRequest, TResponse any](t *testing.T, testCase NameUpdat
 		assert.Equal(t, testCase.NewName, testCase.ExtractName(&req))
 
 		response := testCase.CreateResponse(testCase.ResourceGUID, testCase.NewName)
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -634,7 +634,7 @@ func RunCreateTestsSimple[TRequest, TResponse any](
 
 				writer.Header().Set("Content-Type", "application/json")
 				writer.WriteHeader(testCase.statusCode)
-				_ = json.NewEncoder(writer).Encode(testCase.response)
+				assert.NoError(t, json.NewEncoder(writer).Encode(testCase.response))
 			}))
 			defer server.Close()
 
@@ -684,7 +684,7 @@ func RunGetTestsSimple[TResponse any](
 				assert.Equal(t, "GET", request.Method)
 				writer.Header().Set("Content-Type", "application/json")
 				writer.WriteHeader(testCase.statusCode)
-				_ = json.NewEncoder(writer).Encode(testCase.response)
+				assert.NoError(t, json.NewEncoder(writer).Encode(testCase.response))
 			}))
 			defer server.Close()
 
@@ -745,7 +745,7 @@ func RunShareWithTest(
 
 			writer.Header().Set("Content-Type", "application/json")
 			writer.WriteHeader(http.StatusOK)
-			_ = json.NewEncoder(writer).Encode(response)
+			assert.NoError(t, json.NewEncoder(writer).Encode(response))
 		}))
 		defer server.Close()
 
@@ -787,7 +787,7 @@ func RunListTestSimple[TResource any](
 
 			writer.Header().Set("Content-Type", "application/json")
 			writer.WriteHeader(http.StatusOK)
-			_ = json.NewEncoder(writer).Encode(response)
+			assert.NoError(t, json.NewEncoder(writer).Encode(response))
 		}))
 		defer server.Close()
 
@@ -833,7 +833,7 @@ func RunQuotaCreateTest[TRequest, TResponse any](
 
 			writer.Header().Set("Content-Type", "application/json")
 			writer.WriteHeader(http.StatusCreated)
-			_ = json.NewEncoder(writer).Encode(response)
+			assert.NoError(t, json.NewEncoder(writer).Encode(response))
 		}))
 		defer server.Close()
 
@@ -898,7 +898,7 @@ func RunRoleCreateTest(
 
 			writer.Header().Set("Content-Type", "application/json")
 			writer.WriteHeader(http.StatusCreated)
-			_ = json.NewEncoder(writer).Encode(role)
+			assert.NoError(t, json.NewEncoder(writer).Encode(role))
 		}))
 		defer server.Close()
 
@@ -950,7 +950,7 @@ func RunServiceListTest[TResource any](
 			}
 
 			writer.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(writer).Encode(response)
+			assert.NoError(t, json.NewEncoder(writer).Encode(response))
 		}))
 		defer server.Close()
 
@@ -1032,7 +1032,7 @@ func RunSpaceUserListTest(
 				},
 			}
 
-			_ = json.NewEncoder(writer).Encode(response)
+			assert.NoError(t, json.NewEncoder(writer).Encode(response))
 		}))
 		defer server.Close()
 
@@ -1079,7 +1079,7 @@ func RunSimpleListTest[TResource any](
 
 			writer.Header().Set("Content-Type", "application/json")
 			writer.WriteHeader(http.StatusOK)
-			_ = json.NewEncoder(writer).Encode(response)
+			assert.NoError(t, json.NewEncoder(writer).Encode(response))
 		}))
 		defer server.Close()
 
@@ -1140,7 +1140,7 @@ func RunCreateTestWithValidation(t *testing.T, testName, expectedPath string, st
 
 			writer.Header().Set("Content-Type", "application/json")
 			writer.WriteHeader(statusCode)
-			_ = json.NewEncoder(writer).Encode(response)
+			assert.NoError(t, json.NewEncoder(writer).Encode(response))
 		}))
 		defer server.Close()
 
@@ -1167,7 +1167,7 @@ func RunGetTestWithValidation(t *testing.T, testName, guid, expectedPath string,
 			assert.Equal(t, "GET", request.Method)
 			writer.Header().Set("Content-Type", "application/json")
 			writer.WriteHeader(statusCode)
-			_ = json.NewEncoder(writer).Encode(response)
+			assert.NoError(t, json.NewEncoder(writer).Encode(response))
 		}))
 		defer server.Close()
 

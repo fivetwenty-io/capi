@@ -116,7 +116,7 @@ func TestProcessesClient_Get(t *testing.T) {
 				assert.Equal(t, "GET", request.Method)
 				writer.Header().Set("Content-Type", "application/json")
 				writer.WriteHeader(testCase.statusCode)
-				_ = json.NewEncoder(writer).Encode(testCase.response)
+				assert.NoError(t, json.NewEncoder(writer).Encode(testCase.response))
 			}))
 			defer server.Close()
 
@@ -202,7 +202,7 @@ func TestProcessesClient_List(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusOK)
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -260,7 +260,7 @@ func TestProcessesClient_Update(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusOK)
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -409,7 +409,7 @@ func TestProcessesClient_GetStats(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusOK)
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -500,7 +500,7 @@ func TestProcessesClient_TerminateInstance(t *testing.T) {
 							},
 						},
 					}
-					_ = json.NewEncoder(writer).Encode(response)
+					assert.NoError(t, json.NewEncoder(writer).Encode(response))
 				}
 			}))
 			defer server.Close()

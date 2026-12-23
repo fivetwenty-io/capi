@@ -39,7 +39,7 @@ func TestSpacesClient_Create(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(writer).Encode(space)
+		assert.NoError(t, json.NewEncoder(writer).Encode(space))
 	}))
 	defer server.Close()
 
@@ -74,7 +74,7 @@ func TestSpacesClient_Get(t *testing.T) {
 			Name: testSpaceNameFixture,
 		}
 
-		_ = json.NewEncoder(writer).Encode(space)
+		assert.NoError(t, json.NewEncoder(writer).Encode(space))
 	}))
 	defer server.Close()
 
@@ -115,7 +115,7 @@ func TestSpacesClient_List(t *testing.T) {
 			},
 		}
 
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -190,7 +190,7 @@ func TestSpacesClient_GetIsolationSegment(t *testing.T) {
 			Data: &capi.RelationshipData{GUID: "iso-seg-guid"},
 		}
 
-		_ = json.NewEncoder(writer).Encode(relationship)
+		assert.NoError(t, json.NewEncoder(writer).Encode(relationship))
 	}))
 	defer server.Close()
 
@@ -278,7 +278,7 @@ func TestSpacesClient_ListUsers(t *testing.T) {
 			},
 		}
 
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -323,7 +323,7 @@ func TestSpacesClient_GetFeature(t *testing.T) {
 			Description: "Enable SSH access to apps",
 		}
 
-		_ = json.NewEncoder(writer).Encode(feature)
+		assert.NoError(t, json.NewEncoder(writer).Encode(feature))
 	}))
 	defer server.Close()
 
@@ -354,7 +354,7 @@ func TestSpacesClient_UpdateFeature(t *testing.T) {
 			Description: "Enable SSH access to apps",
 		}
 
-		_ = json.NewEncoder(writer).Encode(feature)
+		assert.NoError(t, json.NewEncoder(writer).Encode(feature))
 	}))
 	defer server.Close()
 
@@ -385,7 +385,7 @@ func TestSpacesClient_GetQuota(t *testing.T) {
 			},
 		}
 
-		_ = json.NewEncoder(writer).Encode(quota)
+		assert.NoError(t, json.NewEncoder(writer).Encode(quota))
 	}))
 	defer server.Close()
 
@@ -433,7 +433,7 @@ func TestSpacesClient_RemoveQuota(t *testing.T) {
 			Data: nil,
 		}
 
-		_ = json.NewEncoder(writer).Encode(relationship)
+		assert.NoError(t, json.NewEncoder(writer).Encode(relationship))
 	}))
 	defer server.Close()
 

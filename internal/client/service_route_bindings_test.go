@@ -43,7 +43,7 @@ func TestServiceRouteBindingsClient_Create(t *testing.T) {
 		writer.Header().Set("Content-Type", "application/json")
 		writer.Header().Set("Location", testJobPath)
 		writer.WriteHeader(http.StatusAccepted)
-		_ = json.NewEncoder(writer).Encode(job)
+		assert.NoError(t, json.NewEncoder(writer).Encode(job))
 	}))
 	defer server.Close()
 
@@ -120,7 +120,7 @@ func TestServiceRouteBindingsClient_CreateSync(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(writer).Encode(binding)
+		assert.NoError(t, json.NewEncoder(writer).Encode(binding))
 	}))
 	defer server.Close()
 
@@ -188,7 +188,7 @@ func TestServiceRouteBindingsClient_Get(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(binding)
+		assert.NoError(t, json.NewEncoder(writer).Encode(binding))
 	}))
 	defer server.Close()
 
@@ -241,7 +241,7 @@ func TestServiceRouteBindingsClient_List(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -288,7 +288,7 @@ func TestServiceRouteBindingsClient_Update(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(binding)
+		assert.NoError(t, json.NewEncoder(writer).Encode(binding))
 	}))
 	defer server.Close()
 
@@ -404,7 +404,7 @@ func TestServiceRouteBindingsClient_GetParameters(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(params)
+		assert.NoError(t, json.NewEncoder(writer).Encode(params))
 	}))
 	defer server.Close()
 

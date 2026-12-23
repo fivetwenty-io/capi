@@ -45,7 +45,7 @@ func TestAppsClient_Create(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(writer).Encode(app)
+		assert.NoError(t, json.NewEncoder(writer).Encode(app))
 	}))
 	defer server.Close()
 
@@ -82,7 +82,7 @@ func TestAppsClient_Get(t *testing.T) {
 			State: testStateStarted,
 		}
 
-		_ = json.NewEncoder(writer).Encode(app)
+		assert.NoError(t, json.NewEncoder(writer).Encode(app))
 	}))
 	defer server.Close()
 
@@ -124,7 +124,7 @@ func TestAppsClient_List(t *testing.T) {
 			},
 		}
 
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -158,7 +158,7 @@ func TestAppsClient_Update(t *testing.T) {
 			State:    testStateStopped,
 		}
 
-		_ = json.NewEncoder(writer).Encode(app)
+		assert.NoError(t, json.NewEncoder(writer).Encode(app))
 	}))
 	defer server.Close()
 
@@ -276,7 +276,7 @@ func TestAppsClient_GetEnv(t *testing.T) {
 			},
 		}
 
-		_ = json.NewEncoder(writer).Encode(env)
+		assert.NoError(t, json.NewEncoder(writer).Encode(env))
 	}))
 	defer server.Close()
 
@@ -303,7 +303,7 @@ func TestAppsClient_GetEnvVars(t *testing.T) {
 			},
 		}
 
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -339,7 +339,7 @@ func TestAppsClient_UpdateEnvVars(t *testing.T) {
 			},
 		}
 
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -364,7 +364,7 @@ func TestAppsClient_GetCurrentDroplet(t *testing.T) {
 			Resource: capi.Resource{GUID: testDropletGUID},
 		}
 
-		_ = json.NewEncoder(writer).Encode(droplet)
+		assert.NoError(t, json.NewEncoder(writer).Encode(droplet))
 	}))
 	defer server.Close()
 
@@ -388,7 +388,7 @@ func TestAppsClient_SetCurrentDroplet(t *testing.T) {
 		_ = json.NewDecoder(request.Body).Decode(&req)
 		assert.Equal(t, testDropletGUID, req.Data.GUID)
 
-		_ = json.NewEncoder(writer).Encode(req)
+		assert.NoError(t, json.NewEncoder(writer).Encode(req))
 	}))
 	defer server.Close()
 
@@ -412,7 +412,7 @@ func TestAppsClient_GetSSHEnabled(t *testing.T) {
 			Reason:  "",
 		}
 
-		_ = json.NewEncoder(writer).Encode(sshEnabled)
+		assert.NoError(t, json.NewEncoder(writer).Encode(sshEnabled))
 	}))
 	defer server.Close()
 
@@ -436,7 +436,7 @@ func TestAppsClient_GetPermissions(t *testing.T) {
 			ReadSensitiveData: false,
 		}
 
-		_ = json.NewEncoder(writer).Encode(permissions)
+		assert.NoError(t, json.NewEncoder(writer).Encode(permissions))
 	}))
 	defer server.Close()
 

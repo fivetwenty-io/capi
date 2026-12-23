@@ -52,7 +52,7 @@ func TestIsolationSegmentsClient_Create(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(writer).Encode(isolationSegment)
+		assert.NoError(t, json.NewEncoder(writer).Encode(isolationSegment))
 	}))
 	defer server.Close()
 
@@ -107,7 +107,7 @@ func TestIsolationSegmentsClient_Get(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(isolationSegment)
+		assert.NoError(t, json.NewEncoder(writer).Encode(isolationSegment))
 	}))
 	defer server.Close()
 
@@ -159,7 +159,7 @@ func TestIsolationSegmentsClient_List(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -211,7 +211,7 @@ func TestIsolationSegmentsClient_Update(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(isolationSegment)
+		assert.NoError(t, json.NewEncoder(writer).Encode(isolationSegment))
 	}))
 	defer server.Close()
 
@@ -274,7 +274,7 @@ func TestIsolationSegmentsClient_EntitleOrganizations(t *testing.T) {
 		response := requestBody
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -344,7 +344,7 @@ func TestIsolationSegmentsClient_ListOrganizations(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -396,7 +396,7 @@ func TestIsolationSegmentsClient_ListSpaces(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 

@@ -53,7 +53,7 @@ func testRefreshExpiredToken(t *testing.T) {
 			ExpiresIn:    3600,
 			TokenType:    testTokenTypeBearer,
 		}
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -92,7 +92,7 @@ func testClientCredentials(t *testing.T) {
 			ExpiresIn:   3600,
 			TokenType:   testTokenTypeBearer,
 		}
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -126,7 +126,7 @@ func testPasswordGrant(t *testing.T) {
 			ExpiresIn:    3600,
 			TokenType:    testTokenTypeBearer,
 		}
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -151,7 +151,7 @@ func testTokenRequestError(t *testing.T) {
 			"error":             "invalid_client",
 			"error_description": "Client authentication failed",
 		}
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -203,7 +203,7 @@ func TestOAuth2TokenManager_RefreshToken(t *testing.T) {
 			ExpiresIn:   3600,
 			TokenType:   testTokenTypeBearer,
 		}
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
