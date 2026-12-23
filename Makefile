@@ -17,6 +17,7 @@ VERSION ?= "dev/$(GIT_BRANCH)/$(GIT_SHA)"
 BUILD_TIME := $(shell date -u '+%Y-%m-%d_%H:%M:%S')
 GO_FILES := $(shell find . -name '*.go' -type f -not -path "./vendor/*")
 STATICCHECK_VERSION ?= v0.8.2
+GOLANGCI_LINT_VERSION ?= v2.16.0
 
 ##@ General
 
@@ -117,11 +118,7 @@ staticcheck: ## Run staticcheck static analysis
 .PHONY: golangci
 golangci: ## Run golangci-lint comprehensive linter
 	@echo "$(GREEN)Running golangci-lint...$(RESET)"
-	@command -v golangci-lint >/dev/null 2>&1 || { \
-		echo "$(YELLOW)Installing golangci-lint...$(RESET)"; \
-		curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $$(go env GOPATH)/bin; \
-	}
-	@golangci-lint run ./...
+	@go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION) run ./...
 	@echo "$(GREEN)✓ golangci-lint complete$(RESET)"
 
 .PHONY: trivy
