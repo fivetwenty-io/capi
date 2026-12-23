@@ -47,7 +47,7 @@ func TestRevisionsClient_Get(t *testing.T) {
 			},
 		}
 
-		_ = json.NewEncoder(writer).Encode(revision)
+		assert.NoError(t, json.NewEncoder(writer).Encode(revision))
 	}))
 	defer server.Close()
 
@@ -82,7 +82,7 @@ func TestRevisionsClient_Update(t *testing.T) {
 			Metadata: req.Metadata,
 		}
 
-		_ = json.NewEncoder(writer).Encode(revision)
+		assert.NoError(t, json.NewEncoder(writer).Encode(revision))
 	}))
 	defer server.Close()
 
@@ -119,7 +119,7 @@ func TestRevisionsClient_GetEnvironmentVariables(t *testing.T) {
 			testVarEnvKey: envVars,
 		}
 
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -170,7 +170,7 @@ func TestRevisionsClient_ListForApp(t *testing.T) {
 			},
 		}
 
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -223,7 +223,7 @@ func TestRevisionsClient_GetDeployedForApp(t *testing.T) {
 			},
 		}
 
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 

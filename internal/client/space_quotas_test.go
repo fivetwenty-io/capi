@@ -83,7 +83,7 @@ func TestSpaceQuotaRelationships_SpacesOmittedWhenEmpty(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(writer).Encode(quota)
+		assert.NoError(t, json.NewEncoder(writer).Encode(quota))
 	}))
 	defer server.Close()
 
@@ -131,7 +131,7 @@ func TestSpaceQuotaRelationships_SpacesPresentWhenProvided(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(writer).Encode(quota)
+		assert.NoError(t, json.NewEncoder(writer).Encode(quota))
 	}))
 	defer server.Close()
 
@@ -178,7 +178,7 @@ func TestSpaceQuotasClient_Get(t *testing.T) {
 			},
 		}
 
-		_ = json.NewEncoder(writer).Encode(quota)
+		assert.NoError(t, json.NewEncoder(writer).Encode(quota))
 	}))
 	defer server.Close()
 
@@ -265,7 +265,7 @@ func TestSpaceQuotasClient_List(t *testing.T) {
 			},
 		}
 
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -361,7 +361,7 @@ func TestSpaceQuotasClient_ApplyToSpaces(t *testing.T) {
 			Data: req.Data,
 		}
 
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 

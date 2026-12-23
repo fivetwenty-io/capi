@@ -46,7 +46,7 @@ func TestServiceInstancesClient_Create_Managed(t *testing.T) {
 		writer.Header().Set("Content-Type", "application/json")
 		writer.Header().Set("Location", testJobPath)
 		writer.WriteHeader(http.StatusAccepted)
-		_ = json.NewEncoder(writer).Encode(job)
+		assert.NoError(t, json.NewEncoder(writer).Encode(job))
 	}))
 	defer server.Close()
 
@@ -131,7 +131,7 @@ func TestServiceInstancesClient_Create_UserProvided(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(writer).Encode(instance)
+		assert.NoError(t, json.NewEncoder(writer).Encode(instance))
 	}))
 	defer server.Close()
 
@@ -213,7 +213,7 @@ func TestServiceInstancesClient_Get(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(instance)
+		assert.NoError(t, json.NewEncoder(writer).Encode(instance))
 	}))
 	defer server.Close()
 
@@ -313,7 +313,7 @@ func TestServiceInstancesClient_Update_Managed(t *testing.T) {
 		writer.Header().Set("Content-Type", "application/json")
 		writer.Header().Set("Location", testJobPath)
 		writer.WriteHeader(http.StatusAccepted)
-		_ = json.NewEncoder(writer).Encode(job)
+		assert.NoError(t, json.NewEncoder(writer).Encode(job))
 	}))
 	defer server.Close()
 
@@ -366,7 +366,7 @@ func TestServiceInstancesClient_Update_UserProvided(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusOK)
-		_ = json.NewEncoder(writer).Encode(instance)
+		assert.NoError(t, json.NewEncoder(writer).Encode(instance))
 	}))
 	defer server.Close()
 
@@ -533,7 +533,7 @@ func TestServiceInstancesClient_ListSharedSpaces(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(relationships)
+		assert.NoError(t, json.NewEncoder(writer).Encode(relationships))
 	}))
 	defer server.Close()
 
@@ -570,7 +570,7 @@ func TestServiceInstancesClient_ShareWithSpaces(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(relationships)
+		assert.NoError(t, json.NewEncoder(writer).Encode(relationships))
 	}))
 	defer server.Close()
 

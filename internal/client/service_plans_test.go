@@ -145,7 +145,7 @@ func TestServicePlansClient_Get(t *testing.T) {
 				assert.Equal(t, "GET", request.Method)
 				writer.Header().Set("Content-Type", "application/json")
 				writer.WriteHeader(testCase.statusCode)
-				_ = json.NewEncoder(writer).Encode(testCase.response)
+				assert.NoError(t, json.NewEncoder(writer).Encode(testCase.response))
 			}))
 			defer server.Close()
 
@@ -297,7 +297,7 @@ func TestServicePlansClient_List(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusOK)
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -450,7 +450,7 @@ func TestServicePlansClient_Update(t *testing.T) {
 
 				writer.Header().Set("Content-Type", "application/json")
 				writer.WriteHeader(testCase.statusCode)
-				_ = json.NewEncoder(writer).Encode(testCase.response)
+				assert.NoError(t, json.NewEncoder(writer).Encode(testCase.response))
 			}))
 			defer server.Close()
 
@@ -544,7 +544,7 @@ func TestServicePlansClient_Delete(t *testing.T) {
 				writer.WriteHeader(testCase.statusCode)
 
 				if testCase.response != nil {
-					_ = json.NewEncoder(writer).Encode(testCase.response)
+					assert.NoError(t, json.NewEncoder(writer).Encode(testCase.response))
 				}
 			}))
 			defer server.Close()
@@ -587,7 +587,7 @@ func TestServicePlansClient_GetVisibility(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusOK)
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -640,7 +640,7 @@ func TestServicePlansClient_UpdateVisibility(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusOK)
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -695,7 +695,7 @@ func TestServicePlansClient_ApplyVisibility(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusOK)
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 

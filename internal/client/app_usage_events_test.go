@@ -65,7 +65,7 @@ func TestAppUsageEventsClient_Get(t *testing.T) {
 		assert.Equal(t, "/v3/app_usage_events/event-guid", request.URL.Path)
 		assert.Equal(t, http.MethodGet, request.Method)
 
-		_ = json.NewEncoder(writer).Encode(event)
+		assert.NoError(t, json.NewEncoder(writer).Encode(event))
 	}))
 	defer server.Close()
 
@@ -129,7 +129,7 @@ func TestAppUsageEventsClient_List(t *testing.T) {
 			},
 		}
 
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 

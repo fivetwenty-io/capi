@@ -49,7 +49,7 @@ func TestUsersClient_Create_WithGUID(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(writer).Encode(user)
+		assert.NoError(t, json.NewEncoder(writer).Encode(user))
 	}))
 	defer server.Close()
 
@@ -104,7 +104,7 @@ func TestUsersClient_Create_WithUsernameAndOrigin(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(writer).Encode(user)
+		assert.NoError(t, json.NewEncoder(writer).Encode(user))
 	}))
 	defer server.Close()
 
@@ -160,7 +160,7 @@ func TestUsersClient_Get(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(user)
+		assert.NoError(t, json.NewEncoder(writer).Encode(user))
 	}))
 	defer server.Close()
 
@@ -231,7 +231,7 @@ func TestUsersClient_List(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -294,7 +294,7 @@ func TestUsersClient_Update(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(user)
+		assert.NoError(t, json.NewEncoder(writer).Encode(user))
 	}))
 	defer server.Close()
 

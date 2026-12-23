@@ -150,7 +150,7 @@ func TestServiceBrokersClient_Create(t *testing.T) {
 				}
 
 				writer.WriteHeader(testCase.statusCode)
-				_ = json.NewEncoder(writer).Encode(testCase.response)
+				assert.NoError(t, json.NewEncoder(writer).Encode(testCase.response))
 			}))
 			defer server.Close()
 
@@ -246,7 +246,7 @@ func TestServiceBrokersClient_Get(t *testing.T) {
 				assert.Equal(t, "GET", request.Method)
 				writer.Header().Set("Content-Type", "application/json")
 				writer.WriteHeader(testCase.statusCode)
-				_ = json.NewEncoder(writer).Encode(testCase.response)
+				assert.NoError(t, json.NewEncoder(writer).Encode(testCase.response))
 			}))
 			defer server.Close()
 
@@ -327,7 +327,7 @@ func TestServiceBrokersClient_List(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusOK)
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 
@@ -466,7 +466,7 @@ func TestServiceBrokersClient_Update(t *testing.T) {
 				}
 
 				writer.WriteHeader(testCase.statusCode)
-				_ = json.NewEncoder(writer).Encode(testCase.response)
+				assert.NoError(t, json.NewEncoder(writer).Encode(testCase.response))
 			}))
 			defer server.Close()
 

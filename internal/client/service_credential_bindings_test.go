@@ -46,7 +46,7 @@ func TestServiceCredentialBindingsClient_Create_App(t *testing.T) {
 		writer.Header().Set("Content-Type", "application/json")
 		writer.Header().Set("Location", testJobPath)
 		writer.WriteHeader(http.StatusAccepted)
-		_ = json.NewEncoder(writer).Encode(job)
+		assert.NoError(t, json.NewEncoder(writer).Encode(job))
 	}))
 	defer server.Close()
 
@@ -117,7 +117,7 @@ func TestServiceCredentialBindingsClient_Create_App_WithStrategy(t *testing.T) {
 		writer.Header().Set("Content-Type", "application/json")
 		writer.Header().Set("Location", testJobPath)
 		writer.WriteHeader(http.StatusAccepted)
-		_ = json.NewEncoder(writer).Encode(job)
+		assert.NoError(t, json.NewEncoder(writer).Encode(job))
 	}))
 	defer server.Close()
 
@@ -194,7 +194,7 @@ func TestServiceCredentialBindingsClient_Create_Key(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(writer).Encode(binding)
+		assert.NoError(t, json.NewEncoder(writer).Encode(binding))
 	}))
 	defer server.Close()
 
@@ -261,7 +261,7 @@ func TestServiceCredentialBindingsClient_Get(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(binding)
+		assert.NoError(t, json.NewEncoder(writer).Encode(binding))
 	}))
 	defer server.Close()
 
@@ -359,7 +359,7 @@ func TestServiceCredentialBindingsClient_Update(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(binding)
+		assert.NoError(t, json.NewEncoder(writer).Encode(binding))
 	}))
 	defer server.Close()
 
@@ -461,7 +461,7 @@ func TestServiceCredentialBindingsClient_GetDetails(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(details)
+		assert.NoError(t, json.NewEncoder(writer).Encode(details))
 	}))
 	defer server.Close()
 
@@ -492,7 +492,7 @@ func TestServiceCredentialBindingsClient_GetParameters(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(params)
+		assert.NoError(t, json.NewEncoder(writer).Encode(params))
 	}))
 	defer server.Close()
 

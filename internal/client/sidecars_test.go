@@ -37,7 +37,7 @@ func TestSidecarsClient_Get(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusOK)
-		_ = json.NewEncoder(writer).Encode(sidecar)
+		assert.NoError(t, json.NewEncoder(writer).Encode(sidecar))
 	}))
 	defer server.Close()
 
@@ -74,7 +74,7 @@ func TestSidecarsClient_Update(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusOK)
-		_ = json.NewEncoder(writer).Encode(sidecar)
+		assert.NoError(t, json.NewEncoder(writer).Encode(sidecar))
 	}))
 	defer server.Close()
 
@@ -149,7 +149,7 @@ func TestSidecarsClient_ListForProcess(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusOK)
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 

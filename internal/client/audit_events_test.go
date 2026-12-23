@@ -55,7 +55,7 @@ func TestAuditEventsClient_Get(t *testing.T) {
 			},
 		}
 
-		_ = json.NewEncoder(writer).Encode(event)
+		assert.NoError(t, json.NewEncoder(writer).Encode(event))
 	}))
 	defer server.Close()
 

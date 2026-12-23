@@ -74,10 +74,10 @@ func TestRolesClient_CreateByUsername(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(writer).Encode(capi.Role{
+		assert.NoError(t, json.NewEncoder(writer).Encode(capi.Role{
 			Resource: capi.Resource{GUID: "role-guid", CreatedAt: time.Now(), UpdatedAt: time.Now()},
 			Type:     testOrgAuditorRoleType,
-		})
+		}))
 	}))
 	defer server.Close()
 
@@ -125,7 +125,7 @@ func TestRolesClient_Get(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(role)
+		assert.NoError(t, json.NewEncoder(writer).Encode(role))
 	}))
 	defer server.Close()
 
@@ -202,7 +202,7 @@ func TestRolesClient_List(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(response)
+		assert.NoError(t, json.NewEncoder(writer).Encode(response))
 	}))
 	defer server.Close()
 

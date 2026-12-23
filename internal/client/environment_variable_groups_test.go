@@ -30,7 +30,7 @@ func TestEnvironmentVariableGroupsClient_GetRunning(t *testing.T) {
 			UpdatedAt: &time.Time{},
 		}
 
-		_ = json.NewEncoder(writer).Encode(envVarGroup)
+		assert.NoError(t, json.NewEncoder(writer).Encode(envVarGroup))
 	}))
 	defer server.Close()
 
@@ -60,7 +60,7 @@ func TestEnvironmentVariableGroupsClient_GetStaging(t *testing.T) {
 			UpdatedAt: &time.Time{},
 		}
 
-		_ = json.NewEncoder(writer).Encode(envVarGroup)
+		assert.NoError(t, json.NewEncoder(writer).Encode(envVarGroup))
 	}))
 	defer server.Close()
 
@@ -100,7 +100,7 @@ func TestEnvironmentVariableGroupsClient_UpdateRunning(t *testing.T) {
 			Var:  varMap,
 		}
 
-		_ = json.NewEncoder(writer).Encode(envVarGroup)
+		assert.NoError(t, json.NewEncoder(writer).Encode(envVarGroup))
 	}))
 	defer server.Close()
 
@@ -144,7 +144,7 @@ func TestEnvironmentVariableGroupsClient_UpdateStaging(t *testing.T) {
 			Var:  varMap,
 		}
 
-		_ = json.NewEncoder(writer).Encode(envVarGroup)
+		assert.NoError(t, json.NewEncoder(writer).Encode(envVarGroup))
 	}))
 	defer server.Close()
 

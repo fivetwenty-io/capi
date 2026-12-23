@@ -48,7 +48,7 @@ func TestJobsClient_Get(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(job)
+		assert.NoError(t, json.NewEncoder(writer).Encode(job))
 	}))
 	defer server.Close()
 
@@ -88,7 +88,7 @@ func TestJobsClient_Get_Processing(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(job)
+		assert.NoError(t, json.NewEncoder(writer).Encode(job))
 	}))
 	defer server.Close()
 
@@ -135,7 +135,7 @@ func TestJobsClient_Get_Failed(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(job)
+		assert.NoError(t, json.NewEncoder(writer).Encode(job))
 	}))
 	defer server.Close()
 
@@ -207,7 +207,7 @@ func TestJobsClient_PollUntilComplete_Success(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(job)
+		assert.NoError(t, json.NewEncoder(writer).Encode(job))
 	}))
 	defer server.Close()
 
@@ -280,7 +280,7 @@ func TestJobsClient_PollUntilComplete_Failed(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(job)
+		assert.NoError(t, json.NewEncoder(writer).Encode(job))
 	}))
 	defer server.Close()
 
@@ -323,7 +323,7 @@ func TestJobsClient_PollUntilComplete_Timeout(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(job)
+		assert.NoError(t, json.NewEncoder(writer).Encode(job))
 	}))
 	defer server.Close()
 

@@ -127,7 +127,7 @@ func TestRoutePoliciesClient_Create(t *testing.T) {
 
 				writer.Header().Set("Content-Type", "application/json")
 				writer.WriteHeader(testCase.statusCode)
-				_ = json.NewEncoder(writer).Encode(testCase.response)
+				assert.NoError(t, json.NewEncoder(writer).Encode(testCase.response))
 			}))
 			defer server.Close()
 
@@ -206,13 +206,13 @@ func TestRoutePoliciesClient_Get(t *testing.T) {
 					return
 				}
 
-				_ = json.NewEncoder(writer).Encode(capi.RoutePolicy{
+				assert.NoError(t, json.NewEncoder(writer).Encode(capi.RoutePolicy{
 					Resource: capi.Resource{GUID: testCase.guid, CreatedAt: time.Now(), UpdatedAt: time.Now()},
 					Source:   capi.RoutePolicySourceAny,
 					Relationships: capi.RoutePolicyRelationships{
 						Route: capi.Relationship{Data: &capi.RelationshipData{GUID: testRoutePolicyRoute}},
 					},
-				})
+				}))
 			}))
 			defer server.Close()
 
@@ -370,7 +370,7 @@ func TestRoutePoliciesClient_List(t *testing.T) {
 
 				writer.Header().Set("Content-Type", "application/json")
 				writer.WriteHeader(http.StatusOK)
-				_ = json.NewEncoder(writer).Encode(capi.ListResponse[capi.RoutePolicy]{
+				assert.NoError(t, json.NewEncoder(writer).Encode(capi.ListResponse[capi.RoutePolicy]{
 					Pagination: capi.Pagination{TotalResults: 1, TotalPages: 1},
 					Resources: []capi.RoutePolicy{
 						{
@@ -381,7 +381,7 @@ func TestRoutePoliciesClient_List(t *testing.T) {
 							},
 						},
 					},
-				})
+				}))
 			}))
 			defer server.Close()
 
@@ -471,14 +471,14 @@ func TestRoutePoliciesClient_Update(t *testing.T) {
 
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusOK)
-		_ = json.NewEncoder(writer).Encode(capi.RoutePolicy{
+		assert.NoError(t, json.NewEncoder(writer).Encode(capi.RoutePolicy{
 			Resource: capi.Resource{GUID: testRoutePolicyGUID, CreatedAt: time.Now(), UpdatedAt: time.Now()},
 			Source:   capi.RoutePolicySourceAny,
 			Metadata: &capi.Metadata{Labels: capi.StringMap(map[string]string{testTeamLabel: "backend"})},
 			Relationships: capi.RoutePolicyRelationships{
 				Route: capi.Relationship{Data: &capi.RelationshipData{GUID: testRoutePolicyRoute}},
 			},
-		})
+		}))
 	}))
 	defer server.Close()
 

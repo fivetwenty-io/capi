@@ -110,7 +110,7 @@ func TestClientIntegration(t *testing.T) {
 				Name:    "Test CF",
 				Version: 3,
 			}
-			_ = json.NewEncoder(writer).Encode(info)
+			assert.NoError(t, json.NewEncoder(writer).Encode(info))
 		default:
 			writer.WriteHeader(http.StatusNotFound)
 		}

@@ -28,16 +28,16 @@ func newSelfSignedCF(t *testing.T) *httptest.Server {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/oauth/token", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+		assert.NoError(t, json.NewEncoder(w).Encode(map[string]interface{}{
 			"access_token": "test-token", "token_type": "bearer", "expires_in": 3600,
-		})
+		}))
 	})
 	mux.HandleFunc("/v3/organizations", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+		assert.NoError(t, json.NewEncoder(w).Encode(map[string]interface{}{
 			"pagination": map[string]interface{}{"total_results": 0, "total_pages": 1},
 			"resources":  []interface{}{},
-		})
+		}))
 	})
 
 	server := httptest.NewTLSServer(mux)
