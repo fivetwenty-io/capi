@@ -16,8 +16,6 @@ GIT_SHA := $(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown")
 VERSION ?= "dev/$(GIT_BRANCH)/$(GIT_SHA)"
 BUILD_TIME := $(shell date -u '+%Y-%m-%d_%H:%M:%S')
 GO_FILES := $(shell find . -name '*.go' -type f -not -path "./vendor/*")
-STATICCHECK_VERSION ?= v0.8.2
-GOLANGCI_LINT_VERSION ?= v2.16.0
 
 ##@ General
 
@@ -96,7 +94,7 @@ govulncheck: ## Run vulnerability check on dependencies
 		echo "$(YELLOW)Installing govulncheck...$(RESET)"; \
 		go install golang.org/x/vuln/cmd/govulncheck@latest; \
 	}
-	@govulncheck $(shell go list ./... | grep -v vendor)
+	@scripts/run-tool.sh golang.org/x/vuln/cmd/govulncheck $(shell go list ./... | grep -v vendor)
 	@echo "$(GREEN)✓ Vulnerability check complete$(RESET)"
 
 .PHONY: gosec
@@ -106,19 +104,27 @@ gosec: ## Run security scanner on source code
 		echo "$(YELLOW)Installing gosec...$(RESET)"; \
 		go install github.com/securego/gosec/v2/cmd/gosec@latest; \
 	}
-	@gosec -quiet -fmt text ./...
+	@scripts/run-tool.sh github.com/securego/gosec/v2/cmd/gosec -quiet -fmt text ./...
 	@echo "$(GREEN)✓ Security scan complete$(RESET)"
 
 .PHONY: staticcheck
 staticcheck: ## Run staticcheck static analysis
 	@echo "$(GREEN)Running staticcheck...$(RESET)"
-	@go run honnef.co/go/tools/cmd/staticcheck@$(STATICCHECK_VERSION) $(shell go list ./... | grep -v vendor)
+	@command -v staticcheck >/dev/null 2>&1 || { \
+		echo "$(YELLOW)Installing staticcheck...$(RESET)"; \
+		go install honnef.co/go/tools/cmd/staticcheck@latest; \
+	}
+	@scripts/run-tool.sh honnef.co/go/tools/cmd/staticcheck $(shell go list ./... | grep -v vendor)
 	@echo "$(GREEN)✓ Staticcheck analysis complete$(RESET)"
 
 .PHONY: golangci
 golangci: ## Run golangci-lint comprehensive linter
 	@echo "$(GREEN)Running golangci-lint...$(RESET)"
-	@go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION) run ./...
+	@command -v golangci-lint >/dev/null 2>&1 || { \
+		echo "$(YELLOW)Installing golangci-lint...$(RESET)"; \
+		curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $$(go env GOPATH)/bin; \
+	}
+	@scripts/run-tool.sh github.com/golangci/golangci-lint/v2/cmd/golangci-lint run ./...
 	@echo "$(GREEN)✓ golangci-lint complete$(RESET)"
 
 .PHONY: trivy
@@ -131,7 +137,7 @@ trivy: ## Run Trivy container and dependency scanner
 		echo "$(CYAN)  Or visit: https://aquasecurity.github.io/trivy$(RESET)"; \
 		exit 1; \
 	}
-	@trivy fs --scanners vuln,misconfig,secret --severity HIGH,CRITICAL --skip-dirs vendor .
+	@scripts/run-tool.sh github.com/aquasecurity/trivy/cmd/trivy fs --scanners vuln,misconfig,secret --severity HIGH,CRITICAL --skip-dirs vendor .
 	@echo "$(GREEN)✓ Trivy scan complete$(RESET)"
 
 .PHONY: security
