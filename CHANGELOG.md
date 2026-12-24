@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.240.0] - 2026-12-24
+
+Targets CF API 3.240.0 (capi-release 1.255.0) and covers 3.239.0 and
+3.240.0. Neither version changes the API reference, and the library's Go
+API is unchanged from 3.238.2. The server-side changes are listed below
+because callers may notice them.
+
 ### Changed
 
 - The feature guides state compatibility with CF API v3.240.0. The
