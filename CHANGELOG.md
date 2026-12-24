@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.238.2] - 2026-12-24
+
+One additive route method, plus routine Go and dependency updates.
+`Routes().ListForApp` lists the routes that point to an app. The CF API
+version this release targets is unchanged at 3.238.0.
+
 ### Added
 
 - `Routes().ListForApp` lists the routes that have a destination pointing
