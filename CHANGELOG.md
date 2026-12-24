@@ -17,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Code that implements the `RoutesClient` or `RouteCRUDClient` interface
   needs to add the method.
 
+### Changed
+
+- The module's `go` directive moves from 1.27.3 to 1.27.5, the current Go
+  release. Consumers now need Go 1.27.5 or later to build.
+
 ## [3.238.1] - 2026-12-09
 
 One additive client option and one TLS fix. `Config.TLSMinVersion` lets a

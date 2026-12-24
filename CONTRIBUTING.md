@@ -17,7 +17,7 @@ We welcome contributions to the Cloud Foundry API v3 client library! This docume
 
 ### Prerequisites
 
-- Go 1.19 or later
+- Go 1.27.5 or later
 - Access to a Cloud Foundry environment for integration testing
 - Git
 - Make (optional, but recommended)
