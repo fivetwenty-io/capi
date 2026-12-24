@@ -21,6 +21,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The module's `go` directive moves from 1.27.3 to 1.27.5, the current Go
   release. Consumers now need Go 1.27.5 or later to build.
+- Dependencies updated to their latest releases within their current major
+  versions, including `go-uaa` v0.5.4, `go.yaml.in/yaml/v3` v3.0.6,
+  `golang.org/x/oauth2` v0.38.0, `golang.org/x/term` v0.49.0, and
+  `golang.org/x/text` v0.45.0.
+- `go-uaa` v0.5.4 accepts a UAA client whose `resource_ids` is a single
+  string instead of an array.
+- The CLI's help text shows boolean flags as `--verbose[=true|false]`,
+  which comes from `pflag` v1.1.0. The flags work as before.
 
 ## [3.238.1] - 2026-12-09
 
