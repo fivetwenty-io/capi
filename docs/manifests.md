@@ -131,7 +131,7 @@ app := capi.ManifestApplication{
 }
 ```
 
-The API never returns stored credentials. A generated manifest and an app's lifecycle data show `***` in their place, and the manifest diff shows `[PRIVATE DATA HIDDEN]`. A generated manifest therefore decodes with `Credentials.Redacted` set, and marshaling it again writes `***` back, which the API rejects on apply. Before we apply a generated manifest, we either set real credentials or reset the field to its zero value so that the stored ones are kept.
+The API never returns stored credentials. A generated manifest and an app's lifecycle data show `***` in their place, and the manifest diff shows `[PRIVATE DATA HIDDEN]`. When the diff adds an app's whole `env` block, CF API v3.239.0 and later send its value as the map `{"keys": "[PRIVATE DATA HIDDEN]"}`, so a `ManifestDiffEntry.Value` isn't always a string. A generated manifest therefore decodes with `Credentials.Redacted` set, and marshaling it again writes `***` back, which the API rejects on apply. Before we apply a generated manifest, we either set real credentials or reset the field to its zero value so that the stored ones are kept.
 
 YAML decoding has one limitation. The YAML decoder never calls a field's unmarshaler for a null value, so it can't tell an explicit `null` from a missing key. That means `credentials: null`, `credentials: ~`, and a null that arrives through an alias or a merge key all decode as the unset state, and marshaling the result omits the key instead of clearing the credentials. JSON decoding doesn't have this gap, and a JSON `null` decodes as Clear. When we edit a manifest in Go and need the clear to survive, we set `capi.ClearManifestCredentials()` before marshaling. The `capi manifests apply` command sends the file exactly as written, so a `null` in that file always reaches the API.
 
@@ -191,7 +191,7 @@ A service with no binding name or parameters marshals as a plain name, which is 
 
 ## API Compatibility
 
-The `capi manifests` commands send and receive manifest bytes without decoding them, so they work with any manifest that Cloud Foundry API v3.238.0 accepts. They call these endpoints:
+The `capi manifests` commands send and receive manifest bytes without decoding them, so they work with any manifest that Cloud Foundry API v3.240.0 accepts. They call these endpoints:
 
 - `/v3/spaces/{guid}/actions/apply_manifest` - Manifest application
 
@@ -199,7 +199,7 @@ The `capi manifests` commands send and receive manifest bytes without decoding t
 
 - `/v3/spaces/{guid}/manifest_diff` - Manifest diffing
 
-The Go types in `pkg/capi` model every key in the v3.238.0 app manifest reference, and both the reference example manifest and the example generated manifest decode under strict decoding and marshal back to the same YAML, apart from the label noted below. A few gaps remain, and they're worth knowing before we round-trip a manifest through the types:
+The Go types in `pkg/capi` model every key in the v3.240.0 app manifest reference, and both the reference example manifest and the example generated manifest decode under strict decoding and marshal back to the same YAML, apart from the label noted below. A few gaps remain, and they're worth knowing before we round-trip a manifest through the types:
 
 - Label and annotation values are strings, so a label written as `sensitive: true` comes back as `sensitive: "true"`.
 

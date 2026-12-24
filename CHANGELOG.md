@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The feature guides state compatibility with CF API v3.240.0. The
+  3.239.0 and 3.240.0 references are identical to 3.238.0, so they add no
+  endpoints, fields, parameters, or manifest keys.
+- Server behavior changes in 3.239.0 and 3.240.0 that need no client code
+  but that callers may see:
+  - A manifest diff entry for an app's whole `env` block carries its
+    redacted value as the map `{"keys": "[PRIVATE DATA HIDDEN]"}` instead
+    of a string. `ManifestDiffEntry.Value` is an `any` and decodes both
+    forms, which a test now covers, but code that asserts a string there
+    has to handle the map. (3.239.0)
+  - Creating a task from a template process that belongs to another app
+    now fails with `ProcessNotFound`. (3.240.0)
+  - Routes requested with `include=route_policies` return only the
+    policies of routes in spaces where the caller may read route policies.
+    Callers with global read access still see all of them. (3.240.0)
+
 ## [3.238.2] - 2026-12-24
 
 One additive route method, plus routine Go and dependency updates.
