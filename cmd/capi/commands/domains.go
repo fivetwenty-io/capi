@@ -517,7 +517,7 @@ func buildDomainCreateRequest(ctx context.Context, client capi.Client, cmd *cobr
 	}
 
 	if routerGroup != "" {
-		createReq.RouterGroup = &routerGroup
+		createReq.RouterGroup = &capi.RouterGroupRef{GUID: routerGroup}
 	}
 
 	if orgName != "" {

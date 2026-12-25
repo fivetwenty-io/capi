@@ -565,3 +565,23 @@ func TestDomainsClient_Get_OmitsRoutePolicyFieldsByDefault(t *testing.T) {
 	assert.False(t, domain.EnforceRoutePolicies)
 	assert.Empty(t, domain.RoutePoliciesScope)
 }
+
+func TestDomainsClient_Create_RouterGroup(t *testing.T) {
+	t.Parallel()
+
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodPost,
+		uri:    "/v3/domains",
+		body:   `{"name":"tcp.example.org","router_group":{"guid":"router-group-guid"}}`,
+		status: http.StatusCreated,
+		reply:  `{"guid":"domain-guid","name":"tcp.example.org","router_group":{"guid":"router-group-guid"}}`,
+	})
+
+	domain, err := client.Domains().Create(context.Background(), &capi.DomainCreateRequest{
+		Name:        "tcp.example.org",
+		RouterGroup: &capi.RouterGroupRef{GUID: "router-group-guid"},
+	})
+	require.NoError(t, err)
+	require.NotNil(t, domain.RouterGroup)
+	assert.Equal(t, "router-group-guid", domain.RouterGroup.GUID)
+}

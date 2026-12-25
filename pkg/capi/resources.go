@@ -261,6 +261,11 @@ const (
 	RoutePoliciesScopeSpace RoutePoliciesScope = "space"
 )
 
+// RouterGroupRef names a router group in a request.
+type RouterGroupRef struct {
+	GUID string `json:"guid" yaml:"guid"`
+}
+
 // DomainCreateRequest represents a request to create a domain.
 type DomainCreateRequest struct {
 	// Name is the domain name (e.g., example.com).
@@ -276,7 +281,7 @@ type DomainCreateRequest struct {
 	// cannot be changed on update.
 	RoutePoliciesScope *RoutePoliciesScope `json:"route_policies_scope,omitempty" yaml:"route_policies_scope,omitempty"`
 	// RouterGroup associates a TCP router group when creating TCP domains.
-	RouterGroup *string `json:"router_group,omitempty" yaml:"router_group,omitempty"`
+	RouterGroup *RouterGroupRef `json:"router_group,omitempty" yaml:"router_group,omitempty"`
 	// Relationships optionally set the owning organization or shared orgs.
 	Relationships *DomainRelationships `json:"relationships,omitempty" yaml:"relationships,omitempty"`
 	// Metadata sets labels/annotations on the domain.
