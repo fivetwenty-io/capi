@@ -362,3 +362,19 @@ func TestStacksClient_GetNotFound(t *testing.T) {
 	require.Error(t, err)
 	assert.Nil(t, stack)
 }
+
+func TestStacksClient_CreateSendsOnlyAcceptedFields(t *testing.T) {
+	t.Parallel()
+
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodPost,
+		uri:    "/v3/stacks",
+		body:   `{"name":"cflinuxfs4","state":"ACTIVE"}`,
+		status: http.StatusCreated,
+		reply:  `{"guid":"stack-guid","build_rootfs_image":"cflinuxfs4","run_rootfs_image":"cflinuxfs4"}`,
+	})
+
+	stack, err := client.Stacks().Create(context.Background(), &capi.StackCreateRequest{Name: "cflinuxfs4", State: "ACTIVE"})
+	require.NoError(t, err)
+	assert.Equal(t, "cflinuxfs4", stack.BuildRootfsImage)
+}

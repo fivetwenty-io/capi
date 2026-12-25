@@ -323,11 +323,7 @@ func newStacksGetCommand() *cobra.Command {
 }
 
 func newStacksCreateCommand() *cobra.Command {
-	var (
-		description      string
-		buildRootfsImage string
-		runRootfsImage   string
-	)
+	var description string
 
 	cmd := &cobra.Command{
 		Use:   "create STACK_NAME",
@@ -345,10 +341,8 @@ func newStacksCreateCommand() *cobra.Command {
 			ctx := context.Background()
 
 			request := &capi.StackCreateRequest{
-				Name:             stackName,
-				Description:      description,
-				BuildRootfsImage: buildRootfsImage,
-				RunRootfsImage:   runRootfsImage,
+				Name:        stackName,
+				Description: description,
 			}
 
 			stack, err := client.Stacks().Create(ctx, request)
@@ -391,8 +385,6 @@ func newStacksCreateCommand() *cobra.Command {
 	}
 
 	cmd.Flags().StringVar(&description, "description", "", "stack description")
-	cmd.Flags().StringVar(&buildRootfsImage, "build-image", "", "build rootfs image")
-	cmd.Flags().StringVar(&runRootfsImage, "run-image", "", "run rootfs image")
 
 	return cmd
 }

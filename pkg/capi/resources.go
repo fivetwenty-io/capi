@@ -1326,9 +1326,6 @@ type StackCreateRequest struct {
 	State string `json:"state,omitempty" yaml:"state,omitempty"`
 	// StateReason is optional plain text describing the stack state change.
 	StateReason string `json:"state_reason,omitempty" yaml:"state_reason,omitempty"`
-	// BuildRootfsImage and RunRootfsImage point to OCI images used for staging and running.
-	BuildRootfsImage string `json:"build_rootfs_image,omitempty" yaml:"build_rootfs_image,omitempty"`
-	RunRootfsImage   string `json:"run_rootfs_image,omitempty"   yaml:"run_rootfs_image,omitempty"`
 	// Metadata sets labels/annotations on the stack.
 	Metadata *Metadata `json:"metadata,omitempty" yaml:"metadata,omitempty"`
 }
