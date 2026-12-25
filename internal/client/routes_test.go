@@ -831,3 +831,54 @@ func TestRoutesClient_ReplaceDestinations_ProcessBody(t *testing.T) {
 	assert.Equal(t, time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC), *destination.CreatedAt)
 	assert.Equal(t, time.Date(2026, 1, 3, 3, 4, 5, 0, time.UTC), *destination.UpdatedAt)
 }
+
+func TestRoutesClient_Update_Options(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		options *capi.RouteOptionsUpdate
+		body    string
+	}{
+		{
+			name: "set",
+			options: &capi.RouteOptionsUpdate{
+				Loadbalancing: capi.NewNullable("hash"),
+				HashHeader:    capi.NewNullable("X-User-ID"),
+				HashBalance:   capi.NewNullable("1.5"),
+			},
+			body: `{"options":{"loadbalancing":"hash","hash_header":"X-User-ID","hash_balance":"1.5"}}`,
+		},
+		{
+			name: "remove",
+			options: &capi.RouteOptionsUpdate{
+				Loadbalancing: capi.Null[string](),
+				HashHeader:    capi.Null[string](),
+				HashBalance:   capi.Null[string](),
+			},
+			body: `{"options":{"loadbalancing":null,"hash_header":null,"hash_balance":null}}`,
+		},
+		{
+			name:    "change one",
+			options: &capi.RouteOptionsUpdate{Loadbalancing: capi.NewNullable("round-robin")},
+			body:    `{"options":{"loadbalancing":"round-robin"}}`,
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			client := newExpectedCallClient(t, expectedCall{
+				method: http.MethodPatch,
+				uri:    "/v3/routes/route-guid",
+				body:   test.body,
+				status: http.StatusOK,
+				reply:  `{"guid":"route-guid"}`,
+			})
+
+			_, err := client.Routes().Update(context.Background(), "route-guid", &capi.RouteUpdateRequest{Options: test.options})
+			require.NoError(t, err)
+		})
+	}
+}

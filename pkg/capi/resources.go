@@ -336,8 +336,8 @@ type RouteCreateRequest struct {
 
 // RouteUpdateRequest represents a request to update a route.
 type RouteUpdateRequest struct {
-	// Options updates load-balancing options; nil leaves it unchanged.
-	Options *RouteOptions `json:"options,omitempty" yaml:"options,omitempty"`
+	// Options updates load-balancing options; nil leaves them all unchanged.
+	Options *RouteOptionsUpdate `json:"options,omitempty" yaml:"options,omitempty"`
 	// Metadata updates labels/annotations; nil leaves it unchanged.
 	Metadata *Metadata `json:"metadata,omitempty" yaml:"metadata,omitempty"`
 }
@@ -347,6 +347,14 @@ type RouteOptions struct {
 	Loadbalancing *string `json:"loadbalancing,omitempty" yaml:"loadbalancing,omitempty"` // "round-robin", "least-connection", or "hash"
 	HashHeader    *string `json:"hash_header,omitempty"   yaml:"hash_header,omitempty"`   // HTTP header to hash; required when loadbalancing is "hash"
 	HashBalance   *string `json:"hash_balance,omitempty"  yaml:"hash_balance,omitempty"`  // Weight factor (1.1-10, or 0); optional when loadbalancing is "hash"
+}
+
+// RouteOptionsUpdate changes the load-balancing options of a route. A field
+// that is left alone keeps its value, and null removes the option.
+type RouteOptionsUpdate struct {
+	Loadbalancing Nullable[string] `json:"loadbalancing,omitzero" yaml:"loadbalancing,omitempty"`
+	HashHeader    Nullable[string] `json:"hash_header,omitzero"   yaml:"hash_header,omitempty"`
+	HashBalance   Nullable[string] `json:"hash_balance,omitzero"  yaml:"hash_balance,omitempty"`
 }
 
 // RouteRelationships represents route relationships.
