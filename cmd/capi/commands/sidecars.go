@@ -21,13 +21,59 @@ func NewSidecarsCommand() *cobra.Command {
 		Use:     "sidecars",
 		Aliases: []string{"sidecar", "sc"},
 		Short:   "Manage application sidecars",
-		Long:    "View, update, and delete sidecars for applications",
+		Long:    "Create, view, update, and delete sidecars for applications",
 	}
 
+	cmd.AddCommand(newSidecarsCreateCommand())
 	cmd.AddCommand(newSidecarsGetCommand())
 	cmd.AddCommand(newSidecarsUpdateCommand())
 	cmd.AddCommand(newSidecarsDeleteCommand())
+	cmd.AddCommand(newSidecarsListForAppCommand())
 	cmd.AddCommand(newSidecarsListForProcessCommand())
+
+	return cmd
+}
+
+func newSidecarsCreateCommand() *cobra.Command {
+	var (
+		request    capi.SidecarCreateRequest
+		memoryInMB int
+	)
+
+	cmd := &cobra.Command{
+		Use:   "create APP_GUID",
+		Short: "Create a sidecar",
+		Long:  "Create a sidecar for an application",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			client, err := CreateClientWithAPI(cmd.Flag("api").Value.String())
+			if err != nil {
+				return err
+			}
+
+			if cmd.Flags().Changed("memory") {
+				request.MemoryInMB = &memoryInMB
+			}
+
+			sidecar, err := client.Sidecars().CreateForApp(context.Background(), args[0], &request)
+			if err != nil {
+				return fmt.Errorf("failed to create sidecar: %w", err)
+			}
+
+			_, _ = fmt.Fprintf(os.Stdout, "Successfully created sidecar '%s' (%s)\n", sidecar.Name, sidecar.GUID)
+
+			return nil
+		},
+	}
+
+	cmd.Flags().StringVar(&request.Name, "name", "", "sidecar name")
+	cmd.Flags().StringVar(&request.Command, "command", "", "sidecar command")
+	cmd.Flags().StringSliceVar(&request.ProcessTypes, "process-types", nil, "process types (comma-separated)")
+	cmd.Flags().IntVar(&memoryInMB, "memory", 0, "memory limit in MB")
+
+	for _, flag := range []string{"name", "command", "process-types"} {
+		_ = cmd.MarkFlagRequired(flag)
+	}
 
 	return cmd
 }
@@ -213,20 +259,36 @@ func newSidecarsDeleteCommand() *cobra.Command {
 	return cmd
 }
 
+// sidecarLister fetches one page of the sidecars that belong to an app or a
+// process.
+type sidecarLister func(ctx context.Context, client capi.Client, ownerGUID string, params *capi.QueryParams) (*capi.ListResponse[capi.Sidecar], error)
+
+func newSidecarsListForAppCommand() *cobra.Command {
+	return newSidecarsListCommand("app", func(ctx context.Context, client capi.Client, ownerGUID string, params *capi.QueryParams) (*capi.ListResponse[capi.Sidecar], error) {
+		return client.Sidecars().ListForApp(ctx, ownerGUID, params)
+	})
+}
+
 func newSidecarsListForProcessCommand() *cobra.Command {
+	return newSidecarsListCommand("process", func(ctx context.Context, client capi.Client, ownerGUID string, params *capi.QueryParams) (*capi.ListResponse[capi.Sidecar], error) {
+		return client.Sidecars().ListForProcess(ctx, ownerGUID, params)
+	})
+}
+
+// newSidecarsListCommand creates the list command for one kind of owner,
+// "app" or "process".
+func newSidecarsListCommand(owner string, list sidecarLister) *cobra.Command {
 	var (
 		allPages bool
 		perPage  int
 	)
 
 	cmd := &cobra.Command{
-		Use:   "list-for-process PROCESS_GUID",
-		Short: "List sidecars for a process",
-		Long:  "List all sidecars associated with a specific process",
+		Use:   fmt.Sprintf("list-for-%s %s_GUID", owner, strings.ToUpper(owner)),
+		Short: "List sidecars by " + owner,
+		Long:  "List all sidecars associated with a specific " + owner,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			processGUID := args[0]
-
 			client, err := CreateClientWithAPI(cmd.Flag("api").Value.String())
 			if err != nil {
 				return err
@@ -236,17 +298,25 @@ func newSidecarsListForProcessCommand() *cobra.Command {
 			params := capi.NewQueryParams()
 			params.PerPage = perPage
 
-			sidecars, err := client.Sidecars().ListForProcess(ctx, processGUID, params)
+			first, err := list(ctx, client, args[0], params)
 			if err != nil {
-				return fmt.Errorf("failed to list sidecars for process: %w", err)
+				return fmt.Errorf("failed to list sidecars for %s: %w", owner, err)
 			}
 
-			allSidecars, err := fetchAllSidecarPages(ctx, client, processGUID, sidecars, params, allPages)
-			if err != nil {
-				return err
+			sidecars := first.Resources
+
+			for page := 2; allPages && page <= first.Pagination.TotalPages; page++ {
+				params.Page = page
+
+				more, err := list(ctx, client, args[0], params)
+				if err != nil {
+					return fmt.Errorf("failed to fetch page %d: %w", page, err)
+				}
+
+				sidecars = append(sidecars, more.Resources...)
 			}
 
-			return outputSidecarsForProcess(processGUID, allSidecars, sidecars.Pagination, allPages)
+			return outputSidecars(owner+" "+args[0], sidecars, first.Pagination, allPages)
 		},
 	}
 
@@ -256,30 +326,8 @@ func newSidecarsListForProcessCommand() *cobra.Command {
 	return cmd
 }
 
-// fetchAllSidecarPages fetches all pages of sidecars if requested.
-func fetchAllSidecarPages(ctx context.Context, client capi.Client, processGUID string, initial *capi.ListResponse[capi.Sidecar], params *capi.QueryParams, allPages bool) ([]capi.Sidecar, error) {
-	allSidecars := initial.Resources
-
-	if !allPages || initial.Pagination.TotalPages <= 1 {
-		return allSidecars, nil
-	}
-
-	for page := 2; page <= initial.Pagination.TotalPages; page++ {
-		params.Page = page
-
-		moreSidecars, err := client.Sidecars().ListForProcess(ctx, processGUID, params)
-		if err != nil {
-			return nil, fmt.Errorf("failed to fetch page %d: %w", page, err)
-		}
-
-		allSidecars = append(allSidecars, moreSidecars.Resources...)
-	}
-
-	return allSidecars, nil
-}
-
-// outputSidecarsForProcess handles output formatting for sidecars.
-func outputSidecarsForProcess(processGUID string, sidecars []capi.Sidecar, pagination capi.Pagination, allPages bool) error {
+// outputSidecars handles output formatting for sidecars.
+func outputSidecars(owner string, sidecars []capi.Sidecar, pagination capi.Pagination, allPages bool) error {
 	output := viper.GetString("output")
 
 	switch output {
@@ -288,7 +336,7 @@ func outputSidecarsForProcess(processGUID string, sidecars []capi.Sidecar, pagin
 	case OutputFormatYAML:
 		return outputSidecarsYAML(sidecars)
 	default:
-		return outputSidecarsTable(processGUID, sidecars, &pagination, allPages)
+		return outputSidecarsTable(owner, sidecars, &pagination, allPages)
 	}
 }
 
@@ -318,14 +366,14 @@ func outputSidecarsYAML(sidecars []capi.Sidecar) error {
 }
 
 // outputSidecarsTable outputs sidecars in table format.
-func outputSidecarsTable(processGUID string, sidecars []capi.Sidecar, pagination *capi.Pagination, allPages bool) error {
+func outputSidecarsTable(owner string, sidecars []capi.Sidecar, pagination *capi.Pagination, allPages bool) error {
 	if len(sidecars) == 0 {
-		_, _ = fmt.Fprintf(os.Stdout, "No sidecars found for process %s\n", processGUID)
+		_, _ = fmt.Fprintf(os.Stdout, "No sidecars found for %s\n", owner)
 
 		return nil
 	}
 
-	_, _ = fmt.Fprintf(os.Stdout, "Sidecars for process %s:\n\n", processGUID)
+	_, _ = fmt.Fprintf(os.Stdout, "Sidecars for %s:\n\n", owner)
 
 	table := tablewriter.NewWriter(os.Stdout)
 	table.Header("Name", "GUID", "Command", "Process Types", "Memory", "Origin", "Created")

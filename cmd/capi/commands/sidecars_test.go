@@ -14,17 +14,19 @@ func TestNewSidecarsCommand(t *testing.T) {
 	assert.Equal(t, "sidecars", cmd.Use)
 	assert.Equal(t, []string{"sidecar", "sc"}, cmd.Aliases)
 	assert.Equal(t, "Manage application sidecars", cmd.Short)
-	assert.Equal(t, "View, update, and delete sidecars for applications", cmd.Long)
+	assert.Equal(t, "Create, view, update, and delete sidecars for applications", cmd.Long)
 
 	// Check subcommands are added
 	subcommands := cmd.Commands()
-	assert.Len(t, subcommands, 4)
+	assert.Len(t, subcommands, 6)
 
 	commandNames := make([]string, 0, len(subcommands))
 	for _, subcmd := range subcommands {
 		commandNames = append(commandNames, subcmd.Name())
 	}
 
+	assert.Contains(t, commandNames, "create")
+	assert.Contains(t, commandNames, "list-for-app")
 	assert.Contains(t, commandNames, "get")
 	assert.Contains(t, commandNames, "update")
 	assert.Contains(t, commandNames, "delete")

@@ -170,6 +170,25 @@ type recordingSidecarsClient struct {
 
 	deleteErr  error
 	deleteGUID string
+
+	createGUID    string
+	createRequest *capi.SidecarCreateRequest
+
+	listGUID  string
+	listPages []capi.ListResponse[capi.Sidecar]
+}
+
+func (s *recordingSidecarsClient) CreateForApp(_ context.Context, appGUID string, request *capi.SidecarCreateRequest) (*capi.Sidecar, error) {
+	s.createGUID = appGUID
+	s.createRequest = request
+
+	return &capi.Sidecar{Resource: capi.Resource{GUID: "new-sidecar-guid"}, Name: request.Name}, nil
+}
+
+func (s *recordingSidecarsClient) ListForApp(_ context.Context, appGUID string, params *capi.QueryParams) (*capi.ListResponse[capi.Sidecar], error) {
+	s.listGUID = appGUID
+
+	return &s.listPages[max(params.Page, 1)-1], nil
 }
 
 func (s *recordingSidecarsClient) Get(_ context.Context, guid string) (*capi.Sidecar, error) {

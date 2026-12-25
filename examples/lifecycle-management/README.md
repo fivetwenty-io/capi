@@ -130,17 +130,15 @@ func blueGreenDeploy(client capi.Client, appGUID string) error {
 func addMonitoringSidecar(client capi.Client, appGUID string) error {
     ctx := context.Background()
     
+    memoryInMB := 64
     createReq := &capi.SidecarCreateRequest{
         Name:         "metrics-collector",
         Command:      "./metrics-agent --port 8080",
         ProcessTypes: []string{"web"},
-        MemoryInMB:   64,
-        Relationships: capi.SidecarRelationships{
-            App: capi.Relationship{Data: &capi.RelationshipData{GUID: appGUID}},
-        },
+        MemoryInMB:   &memoryInMB,
     }
     
-    sidecar, err := client.Sidecars().Create(ctx, createReq)
+    sidecar, err := client.Sidecars().CreateForApp(ctx, appGUID, createReq)
     if err != nil {
         return err
     }
@@ -220,6 +218,7 @@ capi revisions get-env revision-guid
 capi revisions update revision-guid --metadata version=1.2.0
 
 # Sidecars
+capi sidecars list-for-app app-guid
 capi sidecars list-for-process process-guid
 capi sidecars get sidecar-guid
 capi sidecars update sidecar-guid --memory 128

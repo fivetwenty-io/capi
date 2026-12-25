@@ -419,6 +419,8 @@ capi revisions get-env revision-guid
 capi revisions update revision-guid --metadata team=backend,version=1.2.0
 
 # Sidecars
+capi sidecars create app-guid --name auth --command ./auth --process-types web --memory 128
+capi sidecars list-for-app app-guid
 capi sidecars get sidecar-guid
 capi sidecars list-for-process process-guid
 capi sidecars update sidecar-guid --name new-name --command "./new-command"

@@ -125,3 +125,48 @@ func TestSidecarsDelete_DeleteErrorPropagates(t *testing.T) { //nolint:parallelt
 	require.ErrorIs(t, err, errClientBoom)
 	assert.Equal(t, "sidecar-guid-5", recorder.deleteGUID)
 }
+
+func TestSidecarsCreate(t *testing.T) { //nolint:paralleltest // serial: swaps process-global os.Stdout, viper, and newClientFunc
+	recorder := &recordingSidecarsClient{}
+	withStubClient(t, &fakeClient{sidecars: recorder})
+
+	out, err := runCommand(t, newSidecarsCreateCommand(), "app-guid",
+		"--name", "auth", "--command", "rackup", "--process-types", "clock,mailer", "--memory", "300")
+	require.NoError(t, err)
+
+	memory := 300
+
+	assert.Equal(t, "app-guid", recorder.createGUID)
+	assert.Equal(t, &capi.SidecarCreateRequest{
+		Name:         "auth",
+		Command:      "rackup",
+		ProcessTypes: []string{"clock", "mailer"},
+		MemoryInMB:   &memory,
+	}, recorder.createRequest)
+	assert.Contains(t, out, "new-sidecar-guid")
+}
+
+func TestSidecarsCreate_RequiresNameCommandAndProcessTypes(t *testing.T) { //nolint:paralleltest // serial: swaps process-global os.Stdout, viper, and newClientFunc
+	withStubClient(t, &fakeClient{sidecars: &recordingSidecarsClient{}})
+
+	_, err := runCommand(t, newSidecarsCreateCommand(), "app-guid")
+	require.ErrorContains(t, err, `"command", "name", "process-types" not set`)
+}
+
+func TestSidecarsListForApp_FetchesAllPages(t *testing.T) { //nolint:paralleltest // serial: swaps process-global os.Stdout, viper, and newClientFunc
+	withOutputFormat(t, "table")
+
+	pagination := capi.Pagination{TotalResults: 2, TotalPages: 2}
+	recorder := &recordingSidecarsClient{listPages: []capi.ListResponse[capi.Sidecar]{
+		{Pagination: pagination, Resources: []capi.Sidecar{{Name: "first-sidecar"}}},
+		{Pagination: pagination, Resources: []capi.Sidecar{{Name: "second-sidecar"}}},
+	}}
+	withStubClient(t, &fakeClient{sidecars: recorder})
+
+	out, err := runCommand(t, newSidecarsListForAppCommand(), "app-guid", "--all")
+	require.NoError(t, err)
+	assert.Equal(t, "app-guid", recorder.listGUID)
+	assert.Contains(t, out, "Sidecars for app app-guid")
+	assert.Contains(t, out, "first-sidecar")
+	assert.Contains(t, out, "second-sidecar")
+}
