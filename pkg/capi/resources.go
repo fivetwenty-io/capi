@@ -885,7 +885,6 @@ type BuildpackUpdateRequest struct {
 type Deployment struct {
 	Resource
 
-	State           string                   `json:"state"                   yaml:"state"`
 	Status          DeploymentStatus         `json:"status"                  yaml:"status"`
 	Strategy        string                   `json:"strategy"                yaml:"strategy"`
 	Options         *DeploymentOptions       `json:"options,omitempty"       yaml:"options,omitempty"`

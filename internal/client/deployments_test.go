@@ -75,7 +75,6 @@ func TestDeploymentsClient_Create(t *testing.T) {
 						},
 					},
 				},
-				State: testStateDeploying,
 				Status: capi.DeploymentStatus{
 					Value:  testDeploymentActiveStatus,
 					Reason: testStateDeploying,
@@ -141,7 +140,6 @@ func TestDeploymentsClient_Create(t *testing.T) {
 					CreatedAt: time.Now(),
 					UpdatedAt: time.Now(),
 				},
-				State: testStateDeploying,
 				Status: capi.DeploymentStatus{
 					Value:  testDeploymentActiveStatus,
 					Reason: testStateDeploying,
@@ -202,7 +200,6 @@ func TestDeploymentsClient_Get(t *testing.T) {
 					CreatedAt: time.Now(),
 					UpdatedAt: time.Now(),
 				},
-				State: testStateDeployed,
 				Status: capi.DeploymentStatus{
 					Value:  testStateFinalized,
 					Reason: testStateDeployed,
@@ -228,7 +225,6 @@ func TestDeploymentsClient_Get(t *testing.T) {
 					CreatedAt: time.Now(),
 					UpdatedAt: time.Now(),
 				},
-				State: testStateDeployed,
 			},
 			WantErr:    true,
 			ErrMessage: testNotFoundTitle,
@@ -282,7 +278,6 @@ func TestDeploymentsClient_List(t *testing.T) {
 						CreatedAt: time.Now(),
 						UpdatedAt: time.Now(),
 					},
-					State: testStateDeploying,
 					Status: capi.DeploymentStatus{
 						Value:  testDeploymentActiveStatus,
 						Reason: testStateDeploying,
@@ -295,7 +290,6 @@ func TestDeploymentsClient_List(t *testing.T) {
 						CreatedAt: time.Now(),
 						UpdatedAt: time.Now(),
 					},
-					State: testStateDeployed,
 					Status: capi.DeploymentStatus{
 						Value:  testStateFinalized,
 						Reason: testStateDeployed,
@@ -321,7 +315,7 @@ func TestDeploymentsClient_List(t *testing.T) {
 	assert.Equal(t, 2, result.Pagination.TotalResults)
 	assert.Len(t, result.Resources, 2)
 	assert.Equal(t, "deployment-1", result.Resources[0].GUID)
-	assert.Equal(t, testStateDeploying, result.Resources[0].State)
+	assert.Equal(t, testStateDeploying, result.Resources[0].Status.Reason)
 
 	// Test with filters
 	params := &capi.QueryParams{
@@ -358,7 +352,6 @@ func TestDeploymentsClient_Update(t *testing.T) {
 			CreatedAt: time.Now(),
 			UpdatedAt: time.Now(),
 		},
-		State: testStateDeploying,
 		Metadata: &capi.Metadata{
 			Labels: capi.StringMap(map[string]string{
 				testVersionAnnotationKey: "v1.0.1",
@@ -426,7 +419,7 @@ func runCreateTestsForDeployments(t *testing.T, tests []struct {
 			deployment, err := c.Deployments().Create(context.Background(), testCase.request)
 			if err == nil {
 				assert.NotEmpty(t, deployment.GUID)
-				assert.NotEmpty(t, deployment.State)
+				assert.NotEmpty(t, deployment.Status.Value)
 			}
 
 			if err != nil {
@@ -480,4 +473,18 @@ func TestDeploymentsClient_GetLastSuccessfulHealthcheck(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, deployment.Status.Details.LastSuccessfulHealthcheck)
 	assert.Equal(t, 5, deployment.Status.Details.LastSuccessfulHealthcheck.Second())
+}
+
+func TestDeployment_HasNoStateKey(t *testing.T) {
+	t.Parallel()
+
+	var deployment capi.Deployment
+	require.NoError(t, json.Unmarshal([]byte(`{"guid":"d","status":{"value":"ACTIVE"}}`), &deployment))
+
+	encoded, err := json.Marshal(deployment)
+	require.NoError(t, err)
+
+	var keys map[string]any
+	require.NoError(t, json.Unmarshal(encoded, &keys))
+	assert.NotContains(t, keys, "state")
 }
