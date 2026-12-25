@@ -433,7 +433,7 @@ capi env-var-groups update running --set LOG_LEVEL=debug --set TIMEOUT=60
 capi env-var-groups update staging --set BUILD_CACHE=true --unset OLD_CACHE
 
 # Resource matches
-capi resource-matches create resource-list.json
+capi resource-matches create --from-file resource-list.json
 ```
 
 ### UAA User Management
