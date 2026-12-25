@@ -17,7 +17,6 @@ A Go client library and CLI for interacting with Cloud Foundry API v3.
 - **Application Lifecycle**: Advanced features like revisions, sidecars, and environment management
 - **Pagination Handling**: Automatic handling of paginated responses
 - **Rate Limiting**: Built-in rate limiting with configurable policies
-- **Caching**: Pluggable caching backends (memory, Redis, NATS)
 - **CLI Tool**: Full-featured command-line interface for CF operations
 - **Testing**: Unit tests, integration tests, and mocks
 - **Rich Error Handling**: Detailed error types and context
@@ -61,6 +60,8 @@ import (
 )
 
 func main() {
+    ctx := context.Background()
+
     // Create client configuration
     config := &capi.Config{
         APIEndpoint: "https://api.your-cf-domain.com",
@@ -69,12 +70,10 @@ func main() {
     }
     
     // Create client
-    client, err := cfclient.New(config)
+    client, err := cfclient.New(ctx, config)
     if err != nil {
         log.Fatal(err)
     }
-
-    ctx := context.Background()
 
     // List organizations
     orgs, err := client.Organizations().List(ctx, nil)
@@ -120,19 +119,19 @@ The client supports multiple authentication methods:
 #### Username/Password
 
 ```go
-client, err := cfclient.NewWithPassword("https://api.cf.com", "user", "pass")
+client, err := cfclient.NewWithPassword(ctx, "https://api.cf.com", "user", "pass")
 ```
 
 #### OAuth2 Client Credentials
 
 ```go
-client, err := cfclient.NewWithClientCredentials("https://api.cf.com", "client-id", "client-secret")
+client, err := cfclient.NewWithClientCredentials(ctx, "https://api.cf.com", "client-id", "client-secret")
 ```
 
 #### Access Token
 
 ```go
-client, err := cfclient.NewWithToken("https://api.cf.com", "access-token")
+client, err := cfclient.NewWithToken(ctx, "https://api.cf.com", "access-token")
 ```
 
 #### Custom Configuration
@@ -143,10 +142,10 @@ config := &capi.Config{
     Username:      "user",
     Password:      "pass",
     SkipTLSVerify: false,
-    Timeout:       30 * time.Second,
+    HTTPTimeout:   30 * time.Second,
 }
 
-client, err := cfclient.New(config)
+client, err := cfclient.New(ctx, config)
 ```
 
 ### Resource Operations
@@ -161,19 +160,19 @@ orgs, err := client.Organizations().List(ctx, nil)
 org, err := client.Organizations().Get(ctx, "org-guid")
 
 // Create organization
-createReq := &capi.OrganizationCreate{
+createReq := &capi.OrganizationCreateRequest{
     Name: "new-org",
     Metadata: &capi.Metadata{
-        Labels: map[string]string{
-            "environment": "production",
+        Labels: map[string]*string{
+            "environment": new("production"),
         },
     },
 }
 org, err := client.Organizations().Create(ctx, createReq)
 
 // Update organization
-updateReq := &capi.OrganizationUpdate{
-    Name: capi.String("updated-name"),
+updateReq := &capi.OrganizationUpdateRequest{
+    Name: new("updated-name"),
 }
 org, err := client.Organizations().Update(ctx, "org-guid", updateReq)
 
@@ -185,33 +184,33 @@ job, err := client.Organizations().Delete(ctx, "org-guid")
 
 ```go
 // List applications
-apps, err := client.Applications().List(ctx, nil)
+apps, err := client.Apps().List(ctx, nil)
 
 // Get application
-app, err := client.Applications().Get(ctx, "app-guid")
+app, err := client.Apps().Get(ctx, "app-guid")
 
 // Create application
-createReq := &capi.ApplicationCreate{
+createReq := &capi.AppCreateRequest{
     Name: "my-app",
-    Relationships: &capi.ApplicationRelationships{
-        Space: &capi.Relationship{Data: &capi.RelationshipData{GUID: "space-guid"}},
+    Relationships: capi.AppRelationships{
+        Space: capi.Relationship{Data: &capi.RelationshipData{GUID: "space-guid"}},
     },
 }
-app, err := client.Applications().Create(ctx, createReq)
+app, err := client.Apps().Create(ctx, createReq)
 
 // Start application
-app, err := client.Applications().Start(ctx, "app-guid")
+app, err := client.Apps().Start(ctx, "app-guid")
 
 // Stop application
-app, err := client.Applications().Stop(ctx, "app-guid")
+app, err := client.Apps().Stop(ctx, "app-guid")
 
 // Scale application
-scaleReq := &capi.ProcessScale{
-    Instances: capi.Int(5),
-    Memory:    capi.String("512M"),
-    Disk:      capi.String("1G"),
+scaleReq := &capi.ProcessScaleRequest{
+    Instances:  new(5),
+    MemoryInMB: new(512),
+    DiskInMB:   new(1024),
 }
-process, err := client.Applications().ScaleProcess(ctx, "app-guid", "web", scaleReq)
+process, err := client.Processes().ScaleForApp(ctx, "app-guid", "web", scaleReq)
 ```
 
 #### Spaces
@@ -233,51 +232,42 @@ space, err := client.Spaces().Create(ctx, createReq)
 
 ### Pagination
 
-The client automatically handles pagination for list operations:
+List calls return one page at a time. Follow the pages until the last one:
 
 ```go
-// Get all pages automatically
-allApps := []*capi.Application{}
-params := capi.NewQueryParams().WithPerPage(50)
+var allApps []capi.App
 
-err := client.Applications().ListAll(ctx, params, func(apps *capi.ApplicationList) error {
-    allApps = append(allApps, apps.Resources...)
-    return nil
-})
-```
+params := capi.NewQueryParams().WithPerPage(100)
 
-### Error Handling
+for page := 1; ; page++ {
+    list, err := client.Apps().List(ctx, params.WithPage(page))
+    if err != nil {
+        log.Fatal(err)
+    }
 
-The client provides rich error information:
+    allApps = append(allApps, list.Resources...)
 
-```go
-app, err := client.Applications().Get(ctx, "invalid-guid")
-if err != nil {
-    if capiErr, ok := err.(*capi.Error); ok {
-        fmt.Printf("CF Error %d: %s\n", capiErr.Status, capiErr.Title)
-        for _, detail := range capiErr.Errors {
-            fmt.Printf("  - %s: %s\n", detail.Code, detail.Detail)
-        }
+    if page >= list.Pagination.TotalPages {
+        break
     }
 }
 ```
 
-### Caching
+### Error Handling
 
-Enable caching for improved performance:
+Match an error against the sentinel errors, or read the details the API sent:
 
 ```go
-config := &capi.Config{
-    APIEndpoint: "https://api.cf.com",
-    Username:    "user",
-    Password:    "pass",
-    Cache: &capi.CacheConfig{
-        Type: "memory",
-        TTL:  5 * time.Minute,
-    },
+app, err := client.Apps().Get(ctx, "invalid-guid")
+if errors.Is(err, capi.ErrNotFound) {
+    fmt.Println("no such app")
 }
 
-client, err := cfclient.New(config)
+if apiErr, ok := errors.AsType[*capi.ResponseError](err); ok {
+    for _, detail := range apiErr.Errors {
+        fmt.Printf("%s: %s (code %d)\n", detail.Title, detail.Detail, detail.Code)
+    }
+}
 ```
 
 ## CLI Documentation

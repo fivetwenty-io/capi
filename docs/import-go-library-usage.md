@@ -48,15 +48,14 @@ func main() {
         // ClientSecret: "your-client-secret",
     }
     
+    ctx := context.Background()
+
     // Create the client
-    client, err := cfclient.New(config)
+    client, err := cfclient.New(ctx, config)
     if err != nil {
         log.Fatal(err)
     }
-    
-    // Use the client
-    ctx := context.Background()
-    
+
     // List organizations
     orgsResp, err := client.Organizations().List(ctx, nil)
     if err != nil {
@@ -99,7 +98,7 @@ orgsResp, err := client.Organizations().List(ctx, params)
 
 ```go
 params := capi.NewQueryParams()
-params.AddFilter("name", "my-org")
+params.WithFilter("organization_guids", "org-guid")
 spacesResp, err := client.Spaces().List(ctx, params)
 ```
 
