@@ -35,8 +35,7 @@ func newAuditEventsListCommand() *cobra.Command {
 		allPages    bool
 		perPage     int
 		eventTypes  []string
-		targetTypes []string
-		actorTypes  []string
+		targetGUIDs []string
 		spaceName   string
 		orgName     string
 		startTime   string
@@ -52,8 +51,7 @@ func newAuditEventsListCommand() *cobra.Command {
 				allPages:    allPages,
 				perPage:     perPage,
 				eventTypes:  eventTypes,
-				targetTypes: targetTypes,
-				actorTypes:  actorTypes,
+				targetGUIDs: targetGUIDs,
 				spaceName:   spaceName,
 				orgName:     orgName,
 				startTime:   startTime,
@@ -67,8 +65,7 @@ func newAuditEventsListCommand() *cobra.Command {
 	cmd.Flags().BoolVar(&allPages, "all", false, "fetch all pages")
 	cmd.Flags().IntVar(&perPage, "per-page", constants.DefaultPageSize, "results per page")
 	cmd.Flags().StringSliceVar(&eventTypes, "event-types", nil, "filter by event types (comma-separated)")
-	cmd.Flags().StringSliceVar(&targetTypes, "target-types", nil, "filter by target types (comma-separated)")
-	cmd.Flags().StringSliceVar(&actorTypes, "actor-types", nil, "filter by actor types (comma-separated)")
+	cmd.Flags().StringSliceVar(&targetGUIDs, "target-guids", nil, "filter by target GUIDs (comma-separated)")
 	cmd.Flags().StringVar(&spaceName, "space-name", "", "filter by space name")
 	cmd.Flags().StringVar(&orgName, "org-name", "", "filter by organization name")
 	cmd.Flags().StringVar(&startTime, "start-time", "", "filter events after this time (RFC3339 format)")
@@ -81,8 +78,7 @@ type auditEventFilters struct {
 	allPages    bool
 	perPage     int
 	eventTypes  []string
-	targetTypes []string
-	actorTypes  []string
+	targetGUIDs []string
 	spaceName   string
 	orgName     string
 	startTime   string
@@ -120,8 +116,7 @@ func buildAuditEventsParams(ctx context.Context, client capi.Client, filters *au
 	params.PerPage = filters.perPage
 
 	addStringSliceFilter(params, "types", filters.eventTypes)
-	addStringSliceFilter(params, "target_types", filters.targetTypes)
-	addStringSliceFilter(params, "actor_types", filters.actorTypes)
+	addStringSliceFilter(params, "target_guids", filters.targetGUIDs)
 
 	err := addSpaceFilter(ctx, client, params, filters.spaceName)
 	if err != nil {
