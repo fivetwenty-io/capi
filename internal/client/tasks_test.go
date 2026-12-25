@@ -471,3 +471,20 @@ func TestTasksClient_Cancel(t *testing.T) {
 		})
 	}
 }
+
+func TestTasksClient_CreateAsUser(t *testing.T) {
+	t.Parallel()
+
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodPost,
+		uri:    "/v3/apps/app-guid/tasks",
+		body:   `{"command":"bin/report","user":"vcap"}`,
+		status: http.StatusAccepted,
+		reply:  `{"guid":"task-guid","user":"vcap"}`,
+	})
+
+	command, user := "bin/report", "vcap"
+
+	_, err := client.Tasks().Create(context.Background(), "app-guid", &capi.TaskCreateRequest{Command: &command, User: &user})
+	require.NoError(t, err)
+}

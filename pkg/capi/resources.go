@@ -1270,6 +1270,8 @@ type TaskRelationships struct {
 type TaskCreateRequest struct {
 	// Command is the task command when not using a Template.
 	Command *string `json:"command,omitempty" yaml:"command,omitempty"`
+	// User optionally sets the user the task runs as.
+	User *string `json:"user,omitempty" yaml:"user,omitempty"`
 	// Name optionally sets a friendly task name.
 	Name *string `json:"name,omitempty" yaml:"name,omitempty"`
 	// MemoryInMB and DiskInMB set task resources.
