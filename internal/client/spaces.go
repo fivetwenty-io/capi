@@ -500,9 +500,9 @@ func (c *SpacesClient) CreateManifestDiff(ctx context.Context, guid string, mani
 
 // DeleteUnmappedRoutes implements capi.SpacesClient.DeleteUnmappedRoutes.
 func (c *SpacesClient) DeleteUnmappedRoutes(ctx context.Context, guid string) (*capi.Job, error) {
-	path := fmt.Sprintf("/v3/spaces/%s/routes?unmapped=true", guid)
+	path := fmt.Sprintf("/v3/spaces/%s/routes", guid)
 
-	resp, err := c.httpClient.Delete(ctx, path)
+	resp, err := c.httpClient.DeleteWithQuery(ctx, path, url.Values{"unmapped": {"true"}})
 	if err != nil {
 		return nil, fmt.Errorf("deleting unmapped routes: %w", err)
 	}

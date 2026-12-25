@@ -569,3 +569,23 @@ func TestSpacesClient_SuspendedField(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, space.Suspended)
 }
+
+func TestSpacesClient_DeleteUnmappedRoutes(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		assert.Equal(t, http.MethodDelete, request.Method)
+		assert.Equal(t, "/v3/spaces/space-guid/routes?unmapped=true", request.URL.RequestURI())
+
+		writer.Header().Set("Location", "https://api.example.org/v3/jobs/job-guid")
+		writer.WriteHeader(http.StatusAccepted)
+	}))
+	defer server.Close()
+
+	c, err := New(context.Background(), &capi.Config{APIEndpoint: server.URL})
+	require.NoError(t, err)
+
+	job, err := c.Spaces().DeleteUnmappedRoutes(context.Background(), testSpaceGUID)
+	require.NoError(t, err)
+	assert.Equal(t, "job-guid", job.GUID)
+}
