@@ -610,3 +610,20 @@ func TestDropletsClient_Upload(t *testing.T) {
 	assert.Equal(t, testDropletFixtureGUID, droplet.GUID)
 	assert.Equal(t, "PROCESSING_UPLOAD", droplet.State)
 }
+
+func TestDropletsClient_UpdateImage(t *testing.T) {
+	t.Parallel()
+
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodPatch,
+		uri:    "/v3/droplets/droplet-guid",
+		body:   `{"image":"registry.example.org/app:2"}`,
+		status: http.StatusOK,
+		reply:  `{"guid":"droplet-guid"}`,
+	})
+
+	image := "registry.example.org/app:2"
+
+	_, err := client.Droplets().Update(context.Background(), "droplet-guid", &capi.DropletUpdateRequest{Image: &image})
+	require.NoError(t, err)
+}

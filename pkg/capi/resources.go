@@ -790,8 +790,6 @@ type DropletUpdateRequest struct {
 	Metadata *Metadata `json:"metadata,omitempty" yaml:"metadata,omitempty"`
 	// Image sets a pre-built OCI image reference (platform-dependent).
 	Image *string `json:"image,omitempty" yaml:"image,omitempty"`
-	// ProcessTypes replaces the droplet's process types.
-	ProcessTypes map[string]string `json:"process_types,omitempty" yaml:"process_types,omitempty"`
 }
 
 // DropletCopyRequest represents a request to copy a droplet.
