@@ -940,8 +940,9 @@ type DeploymentCanaryOptions struct {
 
 // DeploymentCanaryStep represents a canary deployment step.
 type DeploymentCanaryStep struct {
-	Instances int `json:"instances"           yaml:"instances"`
-	WaitTime  int `json:"wait_time,omitempty" yaml:"wait_time,omitempty"`
+	// InstanceWeight is the percentage of instances, from 1 to 100, that run
+	// the new droplet at this step. Steps are given in ascending order.
+	InstanceWeight int `json:"instance_weight" yaml:"instance_weight"`
 }
 
 // DeploymentDropletRef represents a droplet reference in a deployment.

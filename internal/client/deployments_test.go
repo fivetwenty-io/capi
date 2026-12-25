@@ -122,8 +122,8 @@ func TestDeploymentsClient_Create(t *testing.T) {
 					MaxInFlight: intPtr(2),
 					Canary: &capi.DeploymentCanaryOptions{
 						Steps: []capi.DeploymentCanaryStep{
-							{Instances: 1, WaitTime: 60},
-							{Instances: 5, WaitTime: 120},
+							{InstanceWeight: 20},
+							{InstanceWeight: 60},
 						},
 					},
 				},
@@ -440,4 +440,27 @@ func runCreateTestsForDeployments(t *testing.T, tests []struct {
 
 func timePtr(t time.Time) *time.Time {
 	return &t
+}
+
+func TestDeploymentsClient_CreateCanarySteps(t *testing.T) {
+	t.Parallel()
+
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodPost,
+		uri:    testDeploymentsPath,
+		body: `{"strategy":"canary","options":{"canary":{"steps":[{"instance_weight":20},{"instance_weight":60}]}},` +
+			`"relationships":{"app":{"data":{"guid":"app-guid"}}}}`,
+		status: http.StatusCreated,
+		reply:  `{"guid":"deployment-guid","options":{"canary":{"steps":[{"instance_weight":20}]}}}`,
+	})
+
+	deployment, err := client.Deployments().Create(context.Background(), &capi.DeploymentCreateRequest{
+		Strategy: StringPtr("canary"),
+		Options: &capi.DeploymentOptions{Canary: &capi.DeploymentCanaryOptions{
+			Steps: []capi.DeploymentCanaryStep{{InstanceWeight: 20}, {InstanceWeight: 60}},
+		}},
+		Relationships: capi.DeploymentRelationships{App: &capi.Relationship{Data: &capi.RelationshipData{GUID: "app-guid"}}},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, 20, deployment.Options.Canary.Steps[0].InstanceWeight)
 }
