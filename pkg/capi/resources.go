@@ -384,7 +384,9 @@ type RouteDestinations struct {
 
 // RouteReservation represents a route reservation check.
 type RouteReservation struct {
-	MatchingRoute *Route `json:"matching_route,omitempty" yaml:"matching_route,omitempty"`
+	// MatchingRoute reports whether a route with the host, path, and port
+	// already exists on the domain.
+	MatchingRoute bool `json:"matching_route" yaml:"matching_route"`
 }
 
 // RouteReservationRequest represents a request to check route reservation.

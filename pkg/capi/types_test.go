@@ -561,18 +561,14 @@ func TestFeatureFlag_OmitemptyCustomErrorMessage(t *testing.T) {
 	assert.Contains(t, string(data), `"custom_error_message":"Feature disabled by policy"`)
 }
 
-// TestRouteReservation_OmitemptyMatchingRoute verifies nil MatchingRoute is omitted.
-func TestRouteReservation_OmitemptyMatchingRoute(t *testing.T) {
+// TestRouteReservation_SendsFalse verifies an unreserved route keeps its key.
+func TestRouteReservation_SendsFalse(t *testing.T) {
 	t.Parallel()
 
-	rr := capi.RouteReservation{
-		// MatchingRoute is nil — route not reserved.
-	}
-
-	data, err := json.Marshal(rr)
+	data, err := json.Marshal(capi.RouteReservation{})
 	require.NoError(t, err)
 
-	assert.NotContains(t, string(data), `"matching_route"`)
+	assert.JSONEq(t, `{"matching_route":false}`, string(data))
 }
 
 // TestSpaceQuotaV3_OmitemptyAppsServicesRoutes verifies nil Apps/Services/Routes are omitted (O-9).

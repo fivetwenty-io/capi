@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"testing"
 	"time"
 
@@ -449,46 +450,25 @@ func TestDomainsClient_UnshareFromOrganization(t *testing.T) {
 func TestDomainsClient_CheckRouteReservations(t *testing.T) {
 	t.Parallel()
 
-	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		assert.Equal(t, "/v3/domains/test-domain-guid/route_reservations", request.URL.Path)
-		assert.Equal(t, http.MethodGet, request.Method)
+	for _, reserved := range []bool{true, false} {
+		t.Run(strconv.FormatBool(reserved), func(t *testing.T) {
+			t.Parallel()
 
-		// Check query parameters
-		query := request.URL.Query()
-		assert.Equal(t, testAPIHost, query.Get("host"))
-		assert.Equal(t, testV1Path, query.Get("path"))
+			client := newExpectedCallClient(t, expectedCall{
+				method: http.MethodGet,
+				uri:    "/v3/domains/test-domain-guid/route_reservations?host=api&path=%2Fv1",
+				status: http.StatusOK,
+				reply:  `{"matching_route":` + strconv.FormatBool(reserved) + `}`,
+			})
 
-		response := capi.RouteReservation{
-			MatchingRoute: &capi.Route{
-				Resource: capi.Resource{
-					GUID: testRoutePolicyRoute,
-				},
-				Host: testAPIHost,
-				Path: testV1Path,
-				URL:  testAPIExampleV1URL,
-			},
-		}
-
-		writer.Header().Set("Content-Type", "application/json")
-		writer.WriteHeader(http.StatusOK)
-		assert.NoError(t, json.NewEncoder(writer).Encode(response))
-	}))
-	defer server.Close()
-
-	client, err := New(context.Background(), &capi.Config{APIEndpoint: server.URL})
-	require.NoError(t, err)
-
-	request := &capi.RouteReservationRequest{
-		Host: testAPIHost,
-		Path: testV1Path,
+			reservation, err := client.Domains().CheckRouteReservations(context.Background(), testDomainFixtureGUID, &capi.RouteReservationRequest{
+				Host: "api",
+				Path: "/v1",
+			})
+			require.NoError(t, err)
+			assert.Equal(t, reserved, reservation.MatchingRoute)
+		})
 	}
-
-	reservation, err := client.Domains().CheckRouteReservations(context.Background(), testDomainFixtureGUID, request)
-	require.NoError(t, err)
-	require.NotNil(t, reservation)
-	assert.NotNil(t, reservation.MatchingRoute)
-	assert.Equal(t, testRoutePolicyRoute, reservation.MatchingRoute.GUID)
-	assert.Equal(t, testAPIHost, reservation.MatchingRoute.Host)
 }
 
 // runGetTestsForDomains runs domain get tests.
