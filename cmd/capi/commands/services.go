@@ -2375,7 +2375,7 @@ func createServicePlanVisibilityCommand(operation ServicePlanVisibilityOperation
 		},
 	}
 
-	cmd.Flags().StringVarP(&visibilityType, "type", "t", "", "Visibility type (public, admin, organization, space)")
+	cmd.Flags().StringVar(&visibilityType, "type", "", "Visibility type (public, admin, organization, space)")
 	cmd.Flags().StringSliceVarP(&organizations, "orgs", "o", []string{}, "Organization GUIDs (for organization visibility)")
 
 	return cmd
