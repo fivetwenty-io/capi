@@ -386,6 +386,10 @@ type PackagesClient interface {
 	// for full async state. Same pattern as Apps().Delete and Roles().Delete.
 	Delete(ctx context.Context, guid string) (*Job, error)
 	Upload(ctx context.Context, guid string, zipFile []byte) (*Package, error)
+	// UploadWithResources uploads a bits package, naming the files the
+	// platform already has so that Bits only needs to hold the rest. Bits
+	// may be empty when the platform has every file.
+	UploadWithResources(ctx context.Context, guid string, request *PackageUploadRequest) (*Package, error)
 	Download(ctx context.Context, guid string) ([]byte, error)
 	Copy(ctx context.Context, sourceGUID string, request *PackageCopyRequest) (*Package, error)
 }

@@ -720,9 +720,11 @@ type PackageUpdateRequest struct {
 
 // PackageUploadRequest represents a request to upload package bits.
 type PackageUploadRequest struct {
-	// Bits is the ZIP file contents for bits packages. Not JSON-encoded.
+	// Bits is a ZIP of the files to upload; it is sent as a file and is not
+	// JSON-encoded.
 	Bits []byte `json:"-" yaml:"-"`
-	// Resources lists matched resources to enable resource-only uploads.
+	// Resources lists files the platform already has, as reported by resource
+	// matching, to include in the package.
 	Resources []ResourceMatch `json:"resources,omitempty" yaml:"resources,omitempty"`
 }
 

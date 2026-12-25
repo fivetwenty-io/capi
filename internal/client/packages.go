@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 
@@ -13,6 +15,8 @@ import (
 	http_internal "github.com/fivetwenty-io/capi/v3/internal/http"
 	"github.com/fivetwenty-io/capi/v3/pkg/capi"
 )
+
+var errPackageUploadRequestRequired = errors.New("package upload request is required")
 
 // PackagesClient implements the capi.PackagesClient interface.
 type PackagesClient struct {
@@ -149,23 +153,77 @@ func (c *PackagesClient) Delete(ctx context.Context, guid string) (*capi.Job, er
 	return jobFromLocationHeader(resp, "deleting package")
 }
 
-// Upload uploads bits to a package.
+// Upload uploads the bits of a package.
 func (c *PackagesClient) Upload(ctx context.Context, guid string, zipFile []byte) (*capi.Package, error) {
-	path := fmt.Sprintf("/v3/packages/%s/upload", guid)
+	return c.UploadWithResources(ctx, guid, &capi.PackageUploadRequest{Bits: zipFile})
+}
 
-	respBody, err := uploadMultipartFile(ctx, c.httpClient, path, "package.zip", zipFile, "package")
+// UploadWithResources uploads a package from the files the platform already
+// has, the bits of the remaining files, or both.
+func (c *PackagesClient) UploadWithResources(ctx context.Context, guid string, request *capi.PackageUploadRequest) (*capi.Package, error) {
+	if request == nil {
+		return nil, errPackageUploadRequestRequired
+	}
+
+	body, contentType, err := packageUploadForm(request)
 	if err != nil {
 		return nil, err
 	}
 
+	path := fmt.Sprintf("/v3/packages/%s/upload", guid)
+
+	resp, err := c.httpClient.PostRaw(ctx, path, body, contentType)
+	if err != nil {
+		return nil, fmt.Errorf("uploading package: %w", err)
+	}
+
 	var pkg capi.Package
 
-	err = json.Unmarshal(respBody, &pkg)
+	err = json.Unmarshal(resp.Body, &pkg)
 	if err != nil {
 		return nil, fmt.Errorf("parsing package response: %w", err)
 	}
 
 	return &pkg, nil
+}
+
+// packageUploadForm builds the multipart body of a package upload and returns
+// it with its content type.
+func packageUploadForm(request *capi.PackageUploadRequest) ([]byte, string, error) {
+	var buf bytes.Buffer
+
+	writer := multipart.NewWriter(&buf)
+
+	if len(request.Resources) > 0 {
+		resources, err := json.Marshal(request.Resources)
+		if err != nil {
+			return nil, "", fmt.Errorf("encoding resources: %w", err)
+		}
+
+		err = writer.WriteField("resources", string(resources))
+		if err != nil {
+			return nil, "", fmt.Errorf("writing resources to form: %w", err)
+		}
+	}
+
+	if len(request.Bits) > 0 {
+		part, err := writer.CreateFormFile("bits", "package.zip")
+		if err != nil {
+			return nil, "", fmt.Errorf("creating form file: %w", err)
+		}
+
+		_, err = part.Write(request.Bits)
+		if err != nil {
+			return nil, "", fmt.Errorf("writing file to form: %w", err)
+		}
+	}
+
+	err := writer.Close()
+	if err != nil {
+		return nil, "", fmt.Errorf("closing multipart writer: %w", err)
+	}
+
+	return buf.Bytes(), writer.FormDataContentType(), nil
 }
 
 // Download downloads a package.

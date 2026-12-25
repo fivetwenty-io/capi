@@ -581,3 +581,72 @@ func TestPackagesClient_UpdateDockerCredentials(t *testing.T) {
 	})
 	require.NoError(t, err)
 }
+
+func TestPackagesClient_UploadWithResources(t *testing.T) {
+	t.Parallel()
+
+	const resources = `[{"checksum":{"value":"002d760bea1be268e27077412e11a320d0f164d3"},` +
+		`"size_in_bytes":36,"path":"lib/app.rb","mode":"644"}]`
+
+	cached := []capi.ResourceMatch{{
+		Checksum:    capi.ResourceChecksum{Value: "002d760bea1be268e27077412e11a320d0f164d3"},
+		SizeInBytes: 36,
+		Path:        "lib/app.rb",
+		Mode:        "644",
+	}}
+
+	tests := []struct {
+		name    string
+		request *capi.PackageUploadRequest
+		bits    string
+		want    string
+	}{
+		{name: "resources only", request: &capi.PackageUploadRequest{Resources: cached}, want: resources},
+		{name: "resources and bits", request: &capi.PackageUploadRequest{Resources: cached, Bits: []byte("zip")}, bits: "zip", want: resources},
+		{name: "bits only", request: &capi.PackageUploadRequest{Bits: []byte("zip")}, bits: "zip"},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+				assert.Equal(t, "/v3/packages/package-guid/upload", request.URL.Path)
+				assert.Equal(t, http.MethodPost, request.Method)
+
+				request.Body = http.MaxBytesReader(writer, request.Body, 1<<20)
+
+				if !assert.NoError(t, request.ParseMultipartForm(1<<20)) { //nolint:gosec // MaxBytesReader caps the body
+					return
+				}
+
+				if test.want == "" {
+					assert.NotContains(t, request.MultipartForm.Value, "resources")
+				} else {
+					assert.JSONEq(t, test.want, request.FormValue("resources"))
+				}
+
+				if test.bits == "" {
+					assert.Empty(t, request.MultipartForm.File)
+				} else {
+					file, _, err := request.FormFile("bits")
+					if assert.NoError(t, err) {
+						content, err := io.ReadAll(file)
+						assert.NoError(t, err)
+						assert.Equal(t, test.bits, string(content))
+					}
+				}
+
+				_, _ = writer.Write([]byte(`{"guid":"package-guid","state":"PROCESSING_UPLOAD"}`))
+			}))
+			t.Cleanup(server.Close)
+
+			client, err := New(context.Background(), &capi.Config{APIEndpoint: server.URL})
+			require.NoError(t, err)
+
+			pkg, err := client.Packages().UploadWithResources(context.Background(), "package-guid", test.request)
+			require.NoError(t, err)
+			assert.Equal(t, "package-guid", pkg.GUID)
+		})
+	}
+}
