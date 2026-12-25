@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
-	"time"
 
 	. "github.com/fivetwenty-io/capi/v3/internal/client"
 	"github.com/fivetwenty-io/capi/v3/pkg/capi"
@@ -14,50 +13,40 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// serviceUsageEventReply is an event as the Cloud Controller presents it.
+const serviceUsageEventReply = `{
+	"guid":"event-guid","created_at":"2026-01-02T03:04:05Z","updated_at":"2026-01-02T03:04:05Z",
+	"state":"CREATED",
+	"space":{"guid":"space-guid","name":"my-space"},
+	"organization":{"guid":"org-guid"},
+	"service_instance":{"guid":"instance-guid","name":"my-db","type":"user_provided_service_instance"},
+	"service_plan":{"guid":null,"name":null},
+	"service_offering":{"guid":"offering-guid","name":"postgres"},
+	"service_broker":{"guid":"broker-guid","name":"postgres-broker"},
+	"links":{"self":{"href":"https://api.example.org/v3/service_usage_events/event-guid"}}
+}`
+
 func TestServiceUsageEventsClient_Get(t *testing.T) {
 	t.Parallel()
 
-	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		assert.Equal(t, "/v3/service_usage_events/event-guid", request.URL.Path)
-		assert.Equal(t, "GET", request.Method)
-
-		event := capi.ServiceUsageEvent{
-			Resource: capi.Resource{
-				GUID:      testEventGUID,
-				CreatedAt: time.Now(),
-				UpdatedAt: time.Now(),
-			},
-			State:               "CREATED",
-			ServiceInstanceName: "my-db",
-			ServiceInstanceGUID: "service-instance-guid",
-			ServiceInstanceType: "managed_service_instance",
-			ServicePlanName:     "premium",
-			ServicePlanGUID:     "plan-guid-2",
-			ServiceOfferingName: "postgres",
-			ServiceOfferingGUID: testOfferingGUID,
-			ServiceBrokerName:   "postgres-broker",
-			ServiceBrokerGUID:   testBrokerGUID,
-			SpaceName:           testSpaceNameFixture,
-			SpaceGUID:           testSpaceGUID,
-			OrganizationName:    testOrgNameFixture,
-			OrganizationGUID:    testOrgGUID,
-		}
-
-		assert.NoError(t, json.NewEncoder(writer).Encode(event))
-	}))
-	defer server.Close()
-
-	client, err := New(context.Background(), &capi.Config{APIEndpoint: server.URL})
-	require.NoError(t, err)
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodGet,
+		uri:    "/v3/service_usage_events/event-guid",
+		status: http.StatusOK,
+		reply:  serviceUsageEventReply,
+	})
 
 	event, err := client.ServiceUsageEvents().Get(context.Background(), testEventGUID)
 	require.NoError(t, err)
 	assert.Equal(t, testEventGUID, event.GUID)
 	assert.Equal(t, "CREATED", event.State)
-	assert.Equal(t, "my-db", event.ServiceInstanceName)
-	assert.Equal(t, "premium", event.ServicePlanName)
-	assert.Equal(t, "postgres", event.ServiceOfferingName)
-	assert.Equal(t, "postgres-broker", event.ServiceBrokerName)
+	assert.Equal(t, "my-space", event.Space.Name)
+	assert.Equal(t, "org-guid", event.Organization.GUID)
+	assert.Equal(t, "my-db", event.ServiceInstance.Name)
+	assert.Equal(t, "user_provided_service_instance", event.ServiceInstance.Type)
+	assert.Nil(t, event.ServicePlan.GUID)
+	assert.Equal(t, "postgres", *event.ServiceOffering.Name)
+	assert.Equal(t, "postgres-broker", *event.ServiceBroker.Name)
 }
 
 func TestServiceUsageEventsClient_List(t *testing.T) {
@@ -75,40 +64,8 @@ func TestServiceUsageEventsClient_List(t *testing.T) {
 				TotalPages:   1,
 			},
 			Resources: []capi.ServiceUsageEvent{
-				{
-					Resource:            capi.Resource{GUID: "event-1"},
-					State:               "CREATED",
-					ServiceInstanceName: "service-1",
-					ServiceInstanceGUID: "service-instance-guid-1",
-					ServiceInstanceType: "managed_service_instance",
-					ServicePlanName:     testBasicAuthType,
-					ServicePlanGUID:     "plan-guid-1",
-					ServiceOfferingName: "redis",
-					ServiceOfferingGUID: "offering-guid-1",
-					ServiceBrokerName:   "redis-broker",
-					ServiceBrokerGUID:   "broker-guid-1",
-					SpaceName:           testSpaceName1,
-					SpaceGUID:           testSpaceGUID1,
-					OrganizationName:    testOrgName1,
-					OrganizationGUID:    testOrgGUID1,
-				},
-				{
-					Resource:            capi.Resource{GUID: "event-2"},
-					State:               "DELETED",
-					ServiceInstanceName: "service-2",
-					ServiceInstanceGUID: "service-instance-guid-2",
-					ServiceInstanceType: "user_provided_service_instance",
-					ServicePlanName:     "",
-					ServicePlanGUID:     "",
-					ServiceOfferingName: "",
-					ServiceOfferingGUID: "",
-					ServiceBrokerName:   "",
-					ServiceBrokerGUID:   "",
-					SpaceName:           testSpaceName2,
-					SpaceGUID:           testSpaceGUID2,
-					OrganizationName:    testOrgName2,
-					OrganizationGUID:    testOrgGUID2,
-				},
+				{Resource: capi.Resource{GUID: "event-1"}, State: "CREATED"},
+				{Resource: capi.Resource{GUID: "event-2"}, State: "DELETED"},
 			},
 		}
 
@@ -128,8 +85,6 @@ func TestServiceUsageEventsClient_List(t *testing.T) {
 	assert.Equal(t, "event-2", result.Resources[1].GUID)
 	assert.Equal(t, "CREATED", result.Resources[0].State)
 	assert.Equal(t, "DELETED", result.Resources[1].State)
-	assert.Equal(t, "managed_service_instance", result.Resources[0].ServiceInstanceType)
-	assert.Equal(t, "user_provided_service_instance", result.Resources[1].ServiceInstanceType)
 }
 
 func TestServiceUsageEventsClient_PurgeAndReseed(t *testing.T) {

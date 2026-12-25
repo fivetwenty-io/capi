@@ -176,10 +176,10 @@ func demonstrateServiceUsageEvents(ctx context.Context, client capi.Client) {
 		}
 
 		log.Printf("     - Service: %s (%s), State: %s, Plan: %s\n",
-			event.ServiceInstanceName,
-			event.ServiceInstanceType,
+			event.ServiceInstance.Name,
+			event.ServiceInstance.Type,
 			event.State,
-			event.ServicePlanName)
+			valueOrNA(event.ServicePlan.Name))
 	}
 
 	// Get detailed information for the first event
@@ -195,13 +195,13 @@ func demonstrateServiceUsageEvents(ctx context.Context, client capi.Client) {
 
 		log.Printf("   Service Event Details:\n")
 		log.Printf("     GUID: %s\n", event.GUID)
-		log.Printf("     Service Instance: %s (%s)\n", event.ServiceInstanceName, event.ServiceInstanceGUID)
-		log.Printf("     Service Type: %s\n", event.ServiceInstanceType)
-		log.Printf("     Service Offering: %s\n", event.ServiceOfferingName)
-		log.Printf("     Service Plan: %s\n", event.ServicePlanName)
-		log.Printf("     Service Broker: %s\n", event.ServiceBrokerName)
-		log.Printf("     Space: %s (%s)\n", event.SpaceName, event.SpaceGUID)
-		log.Printf("     Organization: %s (%s)\n", event.OrganizationName, event.OrganizationGUID)
+		log.Printf("     Service Instance: %s (%s)\n", event.ServiceInstance.Name, event.ServiceInstance.GUID)
+		log.Printf("     Service Type: %s\n", event.ServiceInstance.Type)
+		log.Printf("     Service Offering: %s\n", valueOrNA(event.ServiceOffering.Name))
+		log.Printf("     Service Plan: %s\n", valueOrNA(event.ServicePlan.Name))
+		log.Printf("     Service Broker: %s\n", valueOrNA(event.ServiceBroker.Name))
+		log.Printf("     Space: %s (%s)\n", event.Space.Name, event.Space.GUID)
+		log.Printf("     Organization: %s\n", event.Organization.GUID)
 	}
 }
 

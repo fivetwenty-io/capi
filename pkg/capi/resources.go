@@ -2094,21 +2094,26 @@ type UsageEventOrganization struct {
 type ServiceUsageEvent struct {
 	Resource
 
-	State               string  `json:"state"                    yaml:"state"`
-	PreviousState       *string `json:"previous_state,omitempty" yaml:"previous_state,omitempty"`
-	ServiceInstanceName string  `json:"service_instance_name"    yaml:"service_instance_name"`
-	ServiceInstanceGUID string  `json:"service_instance_guid"    yaml:"service_instance_guid"`
-	ServiceInstanceType string  `json:"service_instance_type"    yaml:"service_instance_type"`
-	ServicePlanName     string  `json:"service_plan_name"        yaml:"service_plan_name"`
-	ServicePlanGUID     string  `json:"service_plan_guid"        yaml:"service_plan_guid"`
-	ServiceOfferingName string  `json:"service_offering_name"    yaml:"service_offering_name"`
-	ServiceOfferingGUID string  `json:"service_offering_guid"    yaml:"service_offering_guid"`
-	ServiceBrokerName   string  `json:"service_broker_name"      yaml:"service_broker_name"`
-	ServiceBrokerGUID   string  `json:"service_broker_guid"      yaml:"service_broker_guid"`
-	SpaceName           string  `json:"space_name"               yaml:"space_name"`
-	SpaceGUID           string  `json:"space_guid"               yaml:"space_guid"`
-	OrganizationName    string  `json:"organization_name"        yaml:"organization_name"`
-	OrganizationGUID    string  `json:"organization_guid"        yaml:"organization_guid"`
+	// State is what happened, such as "CREATED" or "DELETED".
+	State string `json:"state" yaml:"state"`
+	// Space and Organization are where the service instance lived.
+	Space        UsageEventSpace        `json:"space"        yaml:"space"`
+	Organization UsageEventOrganization `json:"organization" yaml:"organization"`
+	// ServiceInstance is the instance the event belongs to.
+	ServiceInstance UsageEventServiceInstance `json:"service_instance" yaml:"service_instance"`
+	// ServicePlan, ServiceOffering, and ServiceBroker are empty for
+	// user-provided service instances.
+	ServicePlan     UsageEventResource `json:"service_plan"     yaml:"service_plan"`
+	ServiceOffering UsageEventResource `json:"service_offering" yaml:"service_offering"`
+	ServiceBroker   UsageEventResource `json:"service_broker"   yaml:"service_broker"`
+}
+
+// UsageEventServiceInstance names the service instance of a usage event.
+type UsageEventServiceInstance struct {
+	GUID string `json:"guid" yaml:"guid"`
+	Name string `json:"name" yaml:"name"`
+	// Type is "managed_service_instance" or "user_provided_service_instance".
+	Type string `json:"type" yaml:"type"`
 }
 
 // AuditEvent represents an audit event.

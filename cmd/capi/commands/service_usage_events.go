@@ -14,6 +14,45 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
+// printServiceUsageEventDetails prints the sections of one event.
+func printServiceUsageEventDetails(event *capi.ServiceUsageEvent) {
+	_, _ = os.Stdout.WriteString("Service Instance Information:\n")
+	_, _ = fmt.Fprintf(os.Stdout, "  Service Instance Name: %s\n", event.ServiceInstance.Name)
+	_, _ = fmt.Fprintf(os.Stdout, "  Service Instance GUID: %s\n", event.ServiceInstance.GUID)
+	_, _ = fmt.Fprintf(os.Stdout, "  Service Instance Type: %s\n", event.ServiceInstance.Type)
+	_, _ = os.Stdout.WriteString("\n")
+
+	_, _ = os.Stdout.WriteString("Service Plan Information:\n")
+
+	printOptional("Service Plan Name", event.ServicePlan.Name)
+	printOptional("Service Plan GUID", event.ServicePlan.GUID)
+
+	_, _ = os.Stdout.WriteString("\n")
+
+	_, _ = os.Stdout.WriteString("Service Offering Information:\n")
+
+	printOptional("Service Offering Name", event.ServiceOffering.Name)
+	printOptional("Service Offering GUID", event.ServiceOffering.GUID)
+
+	_, _ = os.Stdout.WriteString("\n")
+
+	_, _ = os.Stdout.WriteString("Service Broker Information:\n")
+
+	printOptional("Service Broker Name", event.ServiceBroker.Name)
+	printOptional("Service Broker GUID", event.ServiceBroker.GUID)
+
+	_, _ = os.Stdout.WriteString("\n")
+
+	_, _ = os.Stdout.WriteString("Location Information:\n")
+	_, _ = fmt.Fprintf(os.Stdout, "  Space Name: %s\n", event.Space.Name)
+	_, _ = fmt.Fprintf(os.Stdout, "  Space GUID: %s\n", event.Space.GUID)
+	_, _ = fmt.Fprintf(os.Stdout, "  Organization GUID: %s\n", event.Organization.GUID)
+	_, _ = os.Stdout.WriteString("\n")
+
+	_, _ = os.Stdout.WriteString("State Information:\n")
+	_, _ = fmt.Fprintf(os.Stdout, "  Current State: %s\n", event.State)
+}
+
 // NewServiceUsageEventsCommand creates the service usage events command group.
 func NewServiceUsageEventsCommand() *cobra.Command {
 	cmd := &cobra.Command{
@@ -150,24 +189,17 @@ func renderServiceUsageEventsTable(events []capi.ServiceUsageEvent, pagination *
 	}
 
 	table := tablewriter.NewWriter(os.Stdout)
-	table.Header("GUID", "Service Instance", "Service Plan", "Service Offering", "State", "Space", "Organization", "Created")
+	table.Header("GUID", "Service Instance", "Service Plan", "Service Offering", "State", "Space", "Organization GUID", "Created")
 
 	for _, event := range events {
-		previousState := NotAvailable
-		if event.PreviousState != nil {
-			previousState = *event.PreviousState
-		}
-
-		stateTransition := fmt.Sprintf("%s -> %s", previousState, event.State)
-
 		_ = table.Append(
 			event.GUID,
-			event.ServiceInstanceName,
-			event.ServicePlanName,
-			event.ServiceOfferingName,
-			stateTransition,
-			event.SpaceName,
-			event.OrganizationName,
+			event.ServiceInstance.Name,
+			stringOrNotAvailable(event.ServicePlan.Name),
+			stringOrNotAvailable(event.ServiceOffering.Name),
+			event.State,
+			event.Space.Name,
+			event.Organization.GUID,
 			event.CreatedAt.Format(TimeFormatDisplay),
 		)
 	}
@@ -220,40 +252,7 @@ func newServiceUsageEventsGetCommand() *cobra.Command {
 				_, _ = fmt.Fprintf(os.Stdout, "  Updated: %s\n", event.UpdatedAt.Format(TimeFormatDisplay))
 				_, _ = os.Stdout.WriteString("\n")
 
-				_, _ = os.Stdout.WriteString("Service Instance Information:\n")
-				_, _ = fmt.Fprintf(os.Stdout, "  Service Instance Name: %s\n", event.ServiceInstanceName)
-				_, _ = fmt.Fprintf(os.Stdout, "  Service Instance GUID: %s\n", event.ServiceInstanceGUID)
-				_, _ = fmt.Fprintf(os.Stdout, "  Service Instance Type: %s\n", event.ServiceInstanceType)
-				_, _ = os.Stdout.WriteString("\n")
-
-				_, _ = os.Stdout.WriteString("Service Plan Information:\n")
-				_, _ = fmt.Fprintf(os.Stdout, "  Service Plan Name: %s\n", event.ServicePlanName)
-				_, _ = fmt.Fprintf(os.Stdout, "  Service Plan GUID: %s\n", event.ServicePlanGUID)
-				_, _ = os.Stdout.WriteString("\n")
-
-				_, _ = os.Stdout.WriteString("Service Offering Information:\n")
-				_, _ = fmt.Fprintf(os.Stdout, "  Service Offering Name: %s\n", event.ServiceOfferingName)
-				_, _ = fmt.Fprintf(os.Stdout, "  Service Offering GUID: %s\n", event.ServiceOfferingGUID)
-				_, _ = os.Stdout.WriteString("\n")
-
-				_, _ = os.Stdout.WriteString("Service Broker Information:\n")
-				_, _ = fmt.Fprintf(os.Stdout, "  Service Broker Name: %s\n", event.ServiceBrokerName)
-				_, _ = fmt.Fprintf(os.Stdout, "  Service Broker GUID: %s\n", event.ServiceBrokerGUID)
-				_, _ = os.Stdout.WriteString("\n")
-
-				_, _ = os.Stdout.WriteString("Location Information:\n")
-				_, _ = fmt.Fprintf(os.Stdout, "  Space Name: %s\n", event.SpaceName)
-				_, _ = fmt.Fprintf(os.Stdout, "  Space GUID: %s\n", event.SpaceGUID)
-				_, _ = fmt.Fprintf(os.Stdout, "  Organization Name: %s\n", event.OrganizationName)
-				_, _ = fmt.Fprintf(os.Stdout, "  Organization GUID: %s\n", event.OrganizationGUID)
-				_, _ = os.Stdout.WriteString("\n")
-
-				_, _ = os.Stdout.WriteString("State Information:\n")
-
-				_, _ = fmt.Fprintf(os.Stdout, "  Current State: %s\n", event.State)
-				if event.PreviousState != nil {
-					_, _ = fmt.Fprintf(os.Stdout, "  Previous State: %s\n", *event.PreviousState)
-				}
+				printServiceUsageEventDetails(event)
 			}
 
 			return nil
