@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.240.2] - 2026-12-24
+
+App actions and process scaling return the resource the API sends, and the
+app events command shows real events. The CF API version this release
+targets is unchanged at 3.240.0.
+
+### Changed
+
+- **Breaking:** `Apps().Start`, `Stop`, and `Restart` return the updated
+  `*App`, and `Processes().Scale` returns the updated `*Process`. They used
+  to return a `*Job` that was always nil, because the API starts no job for
+  these requests. Code that polled the job must stop doing so, and must not
+  pass the GUID of the returned app or process to `Jobs()`. To follow the
+  instances as they start or stop, read `Processes().GetStats` or
+  `GetStatsForApp`.
+- `capi apps events` shows the audit events of the app, newest first. It
+  used to print made-up samples. `--max 0` shows every event, and the JSON
+  and YAML output is now a list of audit events.
+- `capi audit-events list` has a `--target-guids` flag in place of
+  `--target-types` and `--actor-types`. The API rejects those two filters,
+  so using them always failed.
+
+### Fixed
+
+- `capi apps start`, `stop`, `restart`, and `scale` no longer crash after
+  the request succeeds.
+- `capi apps scale` prints the scale the API reports.
+- The Go examples in the README and the import guide compile again, and
+  the README no longer describes a client cache setting that does not
+  exist.
+
 ## [3.240.1] - 2026-12-24
 
 Adds the CF API endpoints the client was missing and corrects request and
