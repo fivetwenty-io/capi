@@ -1252,10 +1252,11 @@ type FeatureFlag struct {
 
 // FeatureFlagUpdateRequest represents a request to update a feature flag.
 type FeatureFlagUpdateRequest struct {
-	// Enabled toggles the feature flag.
-	Enabled bool `json:"enabled" yaml:"enabled"`
-	// CustomErrorMessage optionally overrides the error shown when disabled.
-	CustomErrorMessage *string `json:"custom_error_message,omitempty" yaml:"custom_error_message,omitempty"`
+	// Enabled toggles the feature flag; nil leaves it unchanged.
+	Enabled *bool `json:"enabled,omitempty" yaml:"enabled,omitempty"`
+	// CustomErrorMessage overrides the error shown when the flag is disabled.
+	// Null removes the override.
+	CustomErrorMessage Nullable[string] `json:"custom_error_message,omitzero" yaml:"custom_error_message,omitempty"`
 }
 
 // ServiceBroker represents a service broker.

@@ -368,11 +368,11 @@ func buildFeatureFlagUpdateRequest(opts FeatureFlagsUpdateOptions) *capi.Feature
 	updateReq := &capi.FeatureFlagUpdateRequest{}
 
 	if opts.Enabled != nil {
-		updateReq.Enabled = *opts.Enabled
+		updateReq.Enabled = opts.Enabled
 	}
 
 	if opts.ErrorMessage != "" {
-		updateReq.CustomErrorMessage = &opts.ErrorMessage
+		updateReq.CustomErrorMessage = capi.NewNullable(opts.ErrorMessage)
 	}
 
 	return updateReq
@@ -401,8 +401,9 @@ func newFeatureFlagsEnableCommand() *cobra.Command {
 
 			ctx := context.Background()
 
+			enabled := true
 			updateReq := &capi.FeatureFlagUpdateRequest{
-				Enabled: true,
+				Enabled: &enabled,
 			}
 
 			updatedFlag, err := client.FeatureFlags().Update(ctx, flagName, updateReq)
@@ -433,8 +434,9 @@ func newFeatureFlagsDisableCommand() *cobra.Command {
 
 			ctx := context.Background()
 
+			enabled := false
 			updateReq := &capi.FeatureFlagUpdateRequest{
-				Enabled: false,
+				Enabled: &enabled,
 			}
 
 			updatedFlag, err := client.FeatureFlags().Update(ctx, flagName, updateReq)

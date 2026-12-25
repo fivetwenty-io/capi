@@ -176,16 +176,15 @@ func TestFeatureFlagsClient_Update(t *testing.T) {
 		err := json.NewDecoder(request.Body).Decode(&requestBody)
 		assert.NoError(t, err)
 
-		assert.False(t, requestBody.Enabled)
-		assert.NotNil(t, requestBody.CustomErrorMessage)
-		assert.Equal(t, "custom error", *requestBody.CustomErrorMessage)
+		assert.Equal(t, boolPtr(false), requestBody.Enabled)
+		assert.Equal(t, capi.NewNullable("custom error"), requestBody.CustomErrorMessage)
 
 		now := time.Now()
 		featureFlag := capi.FeatureFlag{
 			Name:               testFeatureFlagNameFixture,
-			Enabled:            requestBody.Enabled,
+			Enabled:            false,
 			UpdatedAt:          &now,
-			CustomErrorMessage: requestBody.CustomErrorMessage,
+			CustomErrorMessage: StringPtr("custom error"),
 			Links: capi.Links{
 				testSelfKey: capi.Link{
 					Href: testFeatureFlagPath,
@@ -201,10 +200,9 @@ func TestFeatureFlagsClient_Update(t *testing.T) {
 	httpClient := internalhttp.NewClient(server.URL, nil)
 	featureFlags := NewFeatureFlagsClient(httpClient)
 
-	customError := "custom error"
 	request := &capi.FeatureFlagUpdateRequest{
-		Enabled:            false,
-		CustomErrorMessage: &customError,
+		Enabled:            boolPtr(false),
+		CustomErrorMessage: capi.NewNullable("custom error"),
 	}
 
 	featureFlag, err := featureFlags.Update(context.Background(), testFeatureFlagNameFixture, request)
@@ -229,13 +227,13 @@ func TestFeatureFlagsClient_Update_EnableOnly(t *testing.T) {
 		err := json.NewDecoder(request.Body).Decode(&requestBody)
 		assert.NoError(t, err)
 
-		assert.True(t, requestBody.Enabled)
-		assert.Nil(t, requestBody.CustomErrorMessage)
+		assert.Equal(t, boolPtr(true), requestBody.Enabled)
+		assert.Zero(t, requestBody.CustomErrorMessage)
 
 		now := time.Now()
 		featureFlag := capi.FeatureFlag{
 			Name:               "diego_docker",
-			Enabled:            requestBody.Enabled,
+			Enabled:            true,
 			UpdatedAt:          &now,
 			CustomErrorMessage: nil,
 			Links: capi.Links{
@@ -254,7 +252,7 @@ func TestFeatureFlagsClient_Update_EnableOnly(t *testing.T) {
 	featureFlags := NewFeatureFlagsClient(httpClient)
 
 	request := &capi.FeatureFlagUpdateRequest{
-		Enabled: true,
+		Enabled: boolPtr(true),
 	}
 
 	featureFlag, err := featureFlags.Update(context.Background(), "diego_docker", request)
@@ -264,4 +262,49 @@ func TestFeatureFlagsClient_Update_EnableOnly(t *testing.T) {
 	assert.True(t, featureFlag.Enabled)
 	assert.NotNil(t, featureFlag.UpdatedAt)
 	assert.Nil(t, featureFlag.CustomErrorMessage)
+}
+
+func TestFeatureFlagsClient_Update_Body(t *testing.T) {
+	t.Parallel()
+
+	disabled := false
+
+	tests := []struct {
+		name    string
+		request *capi.FeatureFlagUpdateRequest
+		body    string
+	}{
+		{
+			name:    "message only",
+			request: &capi.FeatureFlagUpdateRequest{CustomErrorMessage: capi.NewNullable("off for now")},
+			body:    `{"custom_error_message":"off for now"}`,
+		},
+		{
+			name:    "remove message",
+			request: &capi.FeatureFlagUpdateRequest{CustomErrorMessage: capi.Null[string]()},
+			body:    `{"custom_error_message":null}`,
+		},
+		{
+			name:    "disable only",
+			request: &capi.FeatureFlagUpdateRequest{Enabled: &disabled},
+			body:    `{"enabled":false}`,
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			client := newExpectedCallClient(t, expectedCall{
+				method: http.MethodPatch,
+				uri:    "/v3/feature_flags/diego_docker",
+				body:   test.body,
+				status: http.StatusOK,
+				reply:  `{"name":"diego_docker"}`,
+			})
+
+			_, err := client.FeatureFlags().Update(context.Background(), "diego_docker", test.request)
+			require.NoError(t, err)
+		})
+	}
 }
