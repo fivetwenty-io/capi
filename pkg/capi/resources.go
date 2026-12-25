@@ -2124,9 +2124,13 @@ type SidecarUpdateRequest struct {
 type Revision struct {
 	Resource
 
-	Version       int                   `json:"version"               yaml:"version"`
-	Droplet       RevisionDropletRef    `json:"droplet"               yaml:"droplet"`
-	Processes     map[string]Process    `json:"processes"             yaml:"processes"`
+	Version int                `json:"version" yaml:"version"`
+	Droplet RevisionDropletRef `json:"droplet" yaml:"droplet"`
+	// Processes is keyed by process type. The server fills in only Command;
+	// every other field of each Process is zero.
+	Processes map[string]Process `json:"processes" yaml:"processes"`
+	// Sidecars holds the sidecars of the revision. The server fills in only
+	// Name, Command, MemoryInMB, and ProcessTypes.
 	Sidecars      []Sidecar             `json:"sidecars"              yaml:"sidecars"`
 	Relationships RevisionRelationships `json:"relationships"         yaml:"relationships"`
 	Metadata      *Metadata             `json:"metadata,omitempty"    yaml:"metadata,omitempty"`
