@@ -64,7 +64,6 @@ const (
 	Delete       = "delete"
 	Desc         = "desc"
 	Descending   = "descending"
-	OrgGUID      = "org_guid"
 	Masked       = "***"
 	Info         = "info"
 	Version      = "version"
@@ -131,7 +130,7 @@ var (
 	ErrInvalidGroupName              = errors.New("invalid group name")
 	ErrInvalidEnabledFlag            = errors.New("enabled flag must be 'true' or 'false'")
 	ErrInvalidEnvVarFormat           = errors.New("invalid environment variable format")
-	ErrInvalidEnvFileFormat          = errors.New("invalid .env format")
+	ErrInvalidEnvFileFormat          = errors.New("invalid environment variable file format")
 	ErrDirectoryTraversalDetected    = errors.New("path contains directory traversal sequences")
 	ErrJobCompletedWithErrors        = errors.New("job completed with errors")
 	ErrAPIEndpointRequired           = errors.New("API endpoint is required")

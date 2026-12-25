@@ -1,12 +1,13 @@
 package commands
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
-	"strconv"
+	"sort"
 	"strings"
 
 	"github.com/fivetwenty-io/capi/v3/internal/constants"
@@ -100,10 +101,12 @@ func convertEnvVarsToList(envVars map[string]any) []EnvVar {
 		})
 	}
 
+	sort.Slice(envVarsList, func(i, j int) bool { return envVarsList[i].Name < envVarsList[j].Name })
+
 	return envVarsList
 }
 
-func outputEnvVarGroup(envVarGroup any, envVarsList []EnvVar, groupName string) error {
+func outputEnvVarGroup(envVarGroup *capi.EnvironmentVariableGroup, envVarsList []EnvVar, groupName string) error {
 	output := viper.GetString("output")
 	switch output {
 	case constants.FormatJSON:
@@ -115,7 +118,7 @@ func outputEnvVarGroup(envVarGroup any, envVarsList []EnvVar, groupName string) 
 	}
 }
 
-func outputEnvVarGroupJSON(envVarGroup any, envVarsList []EnvVar) error {
+func outputEnvVarGroupJSON(envVarGroup *capi.EnvironmentVariableGroup, envVarsList []EnvVar) error {
 	result := buildEnvVarGroupResult(envVarGroup, envVarsList)
 	encoder := json.NewEncoder(os.Stdout)
 	encoder.SetIndent("", "  ")
@@ -128,7 +131,7 @@ func outputEnvVarGroupJSON(envVarGroup any, envVarsList []EnvVar) error {
 	return nil
 }
 
-func outputEnvVarGroupYAML(envVarGroup any, envVarsList []EnvVar) error {
+func outputEnvVarGroupYAML(envVarGroup *capi.EnvironmentVariableGroup, envVarsList []EnvVar) error {
 	result := buildEnvVarGroupResult(envVarGroup, envVarsList)
 	encoder := yaml.NewEncoder(os.Stdout)
 
@@ -140,19 +143,21 @@ func outputEnvVarGroupYAML(envVarGroup any, envVarsList []EnvVar) error {
 	return nil
 }
 
-func buildEnvVarGroupResult(envVarGroup any, envVarsList []EnvVar) map[string]any {
-	// Using reflection or type assertion would be needed here for proper implementation
-	// For now, maintaining the structure with any
+func buildEnvVarGroupResult(envVarGroup *capi.EnvironmentVariableGroup, envVarsList []EnvVar) map[string]any {
 	return map[string]any{
-		"name":                  envVarGroup,
-		"updated_at":            nil,
+		"name":                  envVarGroup.Name,
+		"updated_at":            envVarGroup.UpdatedAt,
 		keyEnvironmentVariables: envVarsList,
 	}
 }
 
-func outputEnvVarGroupTable(envVarGroup any, envVarsList []EnvVar, groupName string) error {
-	_, _ = fmt.Fprintf(os.Stdout, "Environment Variable Group: %v\n", envVarGroup)
-	// Note: Proper type assertion would be needed for UpdatedAt field
+func outputEnvVarGroupTable(envVarGroup *capi.EnvironmentVariableGroup, envVarsList []EnvVar, groupName string) error {
+	_, _ = fmt.Fprintf(os.Stdout, "Environment Variable Group: %s\n", envVarGroup.Name)
+
+	if envVarGroup.UpdatedAt != nil {
+		_, _ = fmt.Fprintf(os.Stdout, "Updated: %s\n", envVarGroup.UpdatedAt.Format(TimeFormatDisplay))
+	}
+
 	_, _ = os.Stdout.WriteString("\n")
 
 	if len(envVarsList) == 0 {
@@ -222,19 +227,14 @@ func runEnvVarGroupsUpdateCommand(cmd *cobra.Command, groupName string, opts Env
 		return err
 	}
 
-	_, err = getCurrentEnvVarGroup(client, groupName)
+	envVars, err := buildEnvVarChanges(opts)
 	if err != nil {
 		return err
 	}
 
-	updatedEnvVars, err := buildUpdatedEnvVars(opts)
+	updatedGroup, err := client.EnvironmentVariableGroups().Update(context.Background(), groupName, envVars)
 	if err != nil {
-		return err
-	}
-
-	updatedGroup, err := updateEnvVarGroup(client, groupName, updatedEnvVars)
-	if err != nil {
-		return err
+		return fmt.Errorf("failed to update environment variable group: %w", err)
 	}
 
 	printUpdateSummary(updatedGroup, opts)
@@ -242,50 +242,26 @@ func runEnvVarGroupsUpdateCommand(cmd *cobra.Command, groupName string, opts Env
 	return nil
 }
 
-func getCurrentEnvVarGroup(client any, groupName string) (any, error) {
-	ctx := context.Background()
+// buildEnvVarChanges collects the variables to change. The API merges them
+// into the group, and a null value removes a variable.
+func buildEnvVarChanges(opts EnvVarUpdateOptions) (map[string]any, error) {
+	changes := make(map[string]any)
 
-	envVarClient, isValidClient := client.(interface{ EnvironmentVariableGroups() any })
-	if !isValidClient {
-		return nil, constants.ErrInvalidClientTypeForEnvVarGroups
-	}
-
-	envVarGroups := envVarClient.EnvironmentVariableGroups()
-
-	envVarGetter, ok := envVarGroups.(interface {
-		Get(ctx context.Context, name string) (any, error)
-	})
-	if !ok {
-		return nil, constants.ErrInvalidEnvVarGroupsClientType
-	}
-
-	currentGroup, err := envVarGetter.Get(ctx, groupName)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get current environment variables: %w", err)
-	}
-
-	return currentGroup, nil
-}
-
-func buildUpdatedEnvVars(opts EnvVarUpdateOptions) (map[string]any, error) {
-	// Start with current environment variables
-	updatedEnvVars := make(map[string]any)
-	// Note: Type assertion would be needed here for proper implementation
-	// For now, maintaining the structure
-
-	err := loadEnvVarsFromFileIfSpecified(opts.FromFile, updatedEnvVars)
+	err := loadEnvVarsFromFileIfSpecified(opts.FromFile, changes)
 	if err != nil {
 		return nil, err
 	}
 
-	err = applyEnvVarUpdates(opts.EnvVars, updatedEnvVars)
+	err = applyEnvVarUpdates(opts.EnvVars, changes)
 	if err != nil {
 		return nil, err
 	}
 
-	removeUnsetEnvVars(opts.Unset, updatedEnvVars)
+	for _, key := range opts.Unset {
+		changes[key] = nil
+	}
 
-	return updatedEnvVars, nil
+	return changes, nil
 }
 
 func loadEnvVarsFromFileIfSpecified(fromFile string, updatedEnvVars map[string]any) error {
@@ -312,7 +288,7 @@ func applyEnvVarUpdates(envVars []string, updatedEnvVars map[string]any) error {
 			return err
 		}
 
-		updatedEnvVars[key] = parseValue(value)
+		updatedEnvVars[key] = value
 	}
 
 	return nil
@@ -327,39 +303,8 @@ func parseEnvVarString(envVar string) (string, string, error) {
 	return parts[0], parts[1], nil
 }
 
-func removeUnsetEnvVars(unset []string, updatedEnvVars map[string]any) {
-	for _, key := range unset {
-		delete(updatedEnvVars, key)
-	}
-}
-
-func updateEnvVarGroup(client any, groupName string, updatedEnvVars map[string]any) (any, error) {
-	ctx := context.Background()
-
-	envVarClient, isValidClient := client.(interface{ EnvironmentVariableGroups() any })
-	if !isValidClient {
-		return nil, constants.ErrInvalidClientTypeForEnvVarGroups
-	}
-
-	envVarGroups := envVarClient.EnvironmentVariableGroups()
-
-	envVarUpdater, canUpdate := envVarGroups.(interface {
-		Update(ctx context.Context, name string, vars map[string]any) (any, error)
-	})
-	if !canUpdate {
-		return nil, constants.ErrInvalidEnvVarGroupsClientType
-	}
-
-	updatedGroup, err := envVarUpdater.Update(ctx, groupName, updatedEnvVars)
-	if err != nil {
-		return nil, fmt.Errorf("failed to update environment variable group: %w", err)
-	}
-
-	return updatedGroup, nil
-}
-
-func printUpdateSummary(updatedGroup any, opts EnvVarUpdateOptions) {
-	_, _ = fmt.Fprintf(os.Stdout, "Successfully updated environment variable group '%v'\n", updatedGroup)
+func printUpdateSummary(updatedGroup *capi.EnvironmentVariableGroup, opts EnvVarUpdateOptions) {
+	_, _ = fmt.Fprintf(os.Stdout, "Successfully updated environment variable group '%s'\n", updatedGroup.Name)
 
 	if len(opts.EnvVars) > 0 {
 		_, _ = fmt.Fprintf(os.Stdout, "Set %d environment variable(s)\n", len(opts.EnvVars))
@@ -372,30 +317,6 @@ func printUpdateSummary(updatedGroup any, opts EnvVarUpdateOptions) {
 	if opts.FromFile != "" {
 		_, _ = fmt.Fprintf(os.Stdout, "Loaded environment variables from file: %s\n", opts.FromFile)
 	}
-}
-
-// parseValue attempts to parse a string value as the most appropriate type.
-func parseValue(value string) any {
-	// Try to parse as boolean
-	boolVal, err := strconv.ParseBool(value)
-	if err == nil {
-		return boolVal
-	}
-
-	// Try to parse as integer
-	intVal, err := strconv.ParseInt(value, 10, 64)
-	if err == nil {
-		return intVal
-	}
-
-	// Try to parse as float
-	floatVal, err := strconv.ParseFloat(value, 64)
-	if err == nil {
-		return floatVal
-	}
-
-	// Return as string if no other type matches
-	return value
 }
 
 // loadEnvVarsFromFile loads environment variables from a file
@@ -441,22 +362,55 @@ func validateAndCleanFilePath(filename string) (string, error) {
 }
 
 func parseEnvVarsFromData(data []byte) (map[string]any, error) {
-	envVars := make(map[string]any)
-
-	// Try to parse as JSON first
-	err := json.Unmarshal(data, &envVars)
-	if err == nil {
-		return envVars, nil
+	if json.Valid(data) {
+		return parseEnvVarsFromJSON(data)
 	}
 
-	// Try to parse as YAML
-	err = yaml.Unmarshal(data, &envVars)
+	// Decoding into strings keeps numbers and booleans as they were written,
+	// because the API accepts only string values.
+	var values map[string]*string
+
+	err := yaml.Unmarshal(data, &values)
 	if err == nil {
+		envVars := make(map[string]any, len(values))
+
+		for key, value := range values {
+			if value == nil {
+				envVars[key] = nil
+			} else {
+				envVars[key] = *value
+			}
+		}
+
 		return envVars, nil
 	}
 
 	// Parse as .env format (KEY=VALUE per line)
 	return parseEnvFormat(string(data))
+}
+
+func parseEnvVarsFromJSON(data []byte) (map[string]any, error) {
+	var envVars map[string]any
+
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.UseNumber()
+
+	err := decoder.Decode(&envVars)
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse environment variables: %w", err)
+	}
+
+	for key, value := range envVars {
+		switch typed := value.(type) {
+		case nil, string:
+		case bool, json.Number:
+			envVars[key] = fmt.Sprint(typed)
+		default:
+			return nil, fmt.Errorf("environment variable '%s' must be a string, number, or boolean: %w", key, ErrInvalidEnvFileFormat)
+		}
+	}
+
+	return envVars, nil
 }
 
 func parseEnvFormat(content string) (map[string]any, error) {
@@ -474,7 +428,7 @@ func parseEnvFormat(content string) (map[string]any, error) {
 			return nil, err
 		}
 
-		envVars[key] = parseValue(value)
+		envVars[key] = value
 	}
 
 	return envVars, nil
@@ -498,6 +452,10 @@ func parseEnvLine(line string, lineNum int) (string, string, error) {
 }
 
 func removeQuotes(value string) string {
+	if len(value) < len(`""`) {
+		return value
+	}
+
 	if (strings.HasPrefix(value, "\"") && strings.HasSuffix(value, "\"")) ||
 		(strings.HasPrefix(value, "'") && strings.HasSuffix(value, "'")) {
 		return value[1 : len(value)-1]
