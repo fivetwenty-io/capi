@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"slices"
 
 	"github.com/fivetwenty-io/capi/v3/internal/constants"
 	"github.com/fivetwenty-io/capi/v3/pkg/capi"
@@ -407,142 +408,32 @@ func runIsolationSegmentsEntitleOrgsCommand(cmd *cobra.Command, nameOrGUID strin
 		return err
 	}
 
-	segmentGUID, segmentName, err := findIsolationSegment(client, nameOrGUID)
+	ctx := context.Background()
+
+	segment, err := findIsolationSegmentByNameOrGUID(ctx, client, nameOrGUID)
 	if err != nil {
 		return err
 	}
 
-	orgGUIDs, err := findOrganizationsByNames(client, orgNames)
+	orgGUIDs, _, err := resolveOrganizationGUIDs(ctx, client.Organizations(), orgNames)
 	if err != nil {
 		return err
 	}
 
-	return entitleOrganizationsToSegment(client, segmentGUID, segmentName, orgGUIDs, len(orgNames))
+	_, err = client.IsolationSegments().EntitleOrganizations(ctx, segment.GUID, orgGUIDs)
+	if err != nil {
+		return fmt.Errorf("failed to entitle organizations to isolation segment: %w", err)
+	}
+
+	_, _ = fmt.Fprintf(os.Stdout, "Successfully entitled %d organizations to isolation segment '%s'\n", len(orgGUIDs), segment.Name)
+
+	return nil
 }
 
 func validateOrgNames(orgNames []string) error {
 	if len(orgNames) == 0 {
 		return ErrAtLeastOneOrgNameRequired
 	}
-
-	return nil
-}
-
-func findIsolationSegment(client any, nameOrGUID string) (string, string, error) {
-	ctx := context.Background()
-
-	clientWithSegments, hasSegments := client.(interface{ IsolationSegments() any })
-	if !hasSegments {
-		return "", "", constants.ErrInvalidClientType
-	}
-
-	segmentsClient := clientWithSegments.IsolationSegments()
-
-	// Try to get by GUID first
-	getClient, ok := segmentsClient.(interface {
-		Get(ctx context.Context, id string) (any, error)
-	})
-	if !ok {
-		return "", "", constants.ErrInvalidClientType
-	}
-
-	_, err := getClient.Get(ctx, nameOrGUID)
-	if err != nil {
-		// Try by name
-		return findIsolationSegmentByName(segmentsClient, nameOrGUID)
-	}
-
-	// Note: Type assertions would be needed for proper implementation
-	return "segment_guid", "segment_name", nil
-}
-
-func findIsolationSegmentByName(segmentsClient any, nameOrGUID string) (string, string, error) {
-	ctx := context.Background()
-	params := capi.NewQueryParams()
-	params.WithFilter("names", nameOrGUID)
-
-	listClient, ok := segmentsClient.(interface {
-		List(ctx context.Context, params any) (any, error)
-	})
-	if !ok {
-		return "", "", constants.ErrInvalidClientType
-	}
-
-	_, err := listClient.List(ctx, params)
-	if err != nil {
-		return "", "", fmt.Errorf("failed to find isolation segment: %w", err)
-	}
-
-	// Note: Type assertions would be needed for proper implementation
-	// For now, using placeholders
-	return "segment_guid", "segment_name", nil
-}
-
-func findOrganizationsByNames(client any, orgNames []string) ([]string, error) {
-	orgGUIDs := make([]string, 0, len(orgNames))
-
-	for _, orgName := range orgNames {
-		orgGUID, err := findOrganizationByName(client, orgName)
-		if err != nil {
-			return nil, err
-		}
-
-		orgGUIDs = append(orgGUIDs, orgGUID)
-	}
-
-	return orgGUIDs, nil
-}
-
-func findOrganizationByName(client any, orgName string) (string, error) {
-	ctx := context.Background()
-	params := capi.NewQueryParams()
-	params.WithFilter("names", orgName)
-
-	clientWithOrgs, orgClientOk := client.(interface{ Organizations() any })
-	if !orgClientOk {
-		return "", constants.ErrClientNoOrganizationsSupport
-	}
-
-	orgsClient, ok := clientWithOrgs.Organizations().(interface {
-		List(ctx context.Context, params any) (any, error)
-	})
-	if !ok {
-		return "", constants.ErrOrganizationsNoListSupport
-	}
-
-	_, err := orgsClient.List(ctx, params)
-	if err != nil {
-		return "", fmt.Errorf("failed to find organization '%s': %w", orgName, err)
-	}
-
-	// Note: Type assertions would be needed for proper implementation
-	// For now, using placeholder
-	return OrgGUID, nil
-}
-
-func entitleOrganizationsToSegment(client any, segmentGUID, segmentName string, orgGUIDs []string, orgCount int) error {
-	ctx := context.Background()
-
-	clientWithSegments, hasSegments := client.(interface{ IsolationSegments() any })
-	if !hasSegments {
-		return constants.ErrInvalidClientType
-	}
-
-	segmentsClient := clientWithSegments.IsolationSegments()
-
-	entitleClient, ok := segmentsClient.(interface {
-		EntitleOrganizations(ctx context.Context, segmentID string, orgIDs []string) (any, error)
-	})
-	if !ok {
-		return constants.ErrInvalidClientType
-	}
-
-	_, err := entitleClient.EntitleOrganizations(ctx, segmentGUID, orgGUIDs)
-	if err != nil {
-		return fmt.Errorf("failed to entitle organizations to isolation segment: %w", err)
-	}
-
-	_, _ = fmt.Fprintf(os.Stdout, "Successfully entitled %d organizations to isolation segment '%s'\n", orgCount, segmentName)
 
 	return nil
 }
@@ -565,102 +456,29 @@ func runIsolationSegmentsRevokeOrgCommand(cmd *cobra.Command, segmentNameOrGUID,
 		return err
 	}
 
-	segmentGUID, segmentName, err := findIsolationSegment(client, segmentNameOrGUID)
+	ctx := context.Background()
+
+	segment, err := findIsolationSegmentByNameOrGUID(ctx, client, segmentNameOrGUID)
 	if err != nil {
 		return err
 	}
 
-	orgGUID, orgName, err := findOrganization(client, orgNameOrGUID)
+	org, err := findOrganizationByNameOrGUID(ctx, client, orgNameOrGUID)
 	if err != nil {
 		return err
 	}
 
-	return revokeOrganizationFromSegment(client, segmentGUID, segmentName, orgGUID, orgName)
-}
-
-func findOrganization(client any, orgNameOrGUID string) (string, string, error) {
-	ctx := context.Background()
-
-	// Try to get by GUID first
-	clientWithOrgs, orgClientOk := client.(interface{ Organizations() any })
-	if !orgClientOk {
-		return "", "", constants.ErrClientNoOrganizationsSupport
-	}
-
-	orgsClient, ok := clientWithOrgs.Organizations().(interface {
-		Get(ctx context.Context, id string) (any, error)
-	})
-	if !ok {
-		return "", "", constants.ErrOrganizationsNoGetSupport
-	}
-
-	_, err := orgsClient.Get(ctx, orgNameOrGUID)
-	if err != nil {
-		// Try by name
-		return findOrganizationByNameDetailed(client, orgNameOrGUID)
-	}
-
-	// Note: Type assertions would be needed for proper implementation
-	return OrgGUID, "org_name", nil
-}
-
-func findOrganizationByNameDetailed(client any, orgNameOrGUID string) (string, string, error) {
-	ctx := context.Background()
-	params := capi.NewQueryParams()
-	params.WithFilter("names", orgNameOrGUID)
-
-	clientWithOrgs, hasOrgsSupport := client.(interface{ Organizations() any })
-	if !hasOrgsSupport {
-		return "", "", constants.ErrClientNoOrganizationsSupport
-	}
-
-	orgsClient, hasListSupport := clientWithOrgs.Organizations().(interface {
-		List(ctx context.Context, params any) (any, error)
-	})
-	if !hasListSupport {
-		return "", "", constants.ErrOrganizationsNoListSupport
-	}
-
-	_, err := orgsClient.List(ctx, params)
-	if err != nil {
-		return "", "", fmt.Errorf("failed to find organization: %w", err)
-	}
-
-	// Note: Type assertions would be needed for proper implementation
-	// For now, using placeholders
-	return OrgGUID, "org_name", nil
-}
-
-func revokeOrganizationFromSegment(client any, segmentGUID, segmentName, orgGUID, orgName string) error {
-	ctx := context.Background()
-
-	clientWithSegments, hasSegmentsSupport := client.(interface{ IsolationSegments() any })
-	if !hasSegmentsSupport {
-		return constants.ErrClientNoIsolationSegmentsSupport
-	}
-
-	segmentsClient := clientWithSegments.IsolationSegments()
-
-	revokeClient, ok := segmentsClient.(interface {
-		RevokeOrganization(ctx context.Context, segmentID string, orgID string) error
-	})
-	if !ok {
-		return constants.ErrIsolationSegmentsNoRevokeSupport
-	}
-
-	err := revokeClient.RevokeOrganization(ctx, segmentGUID, orgGUID)
+	err = client.IsolationSegments().RevokeOrganization(ctx, segment.GUID, org.GUID)
 	if err != nil {
 		return fmt.Errorf("failed to revoke organization from isolation segment: %w", err)
 	}
 
-	_, _ = fmt.Fprintf(os.Stdout, "Successfully revoked organization '%s' from isolation segment '%s'\n", orgName, segmentName)
+	_, _ = fmt.Fprintf(os.Stdout, "Successfully revoked organization '%s' from isolation segment '%s'\n", org.Name, segment.Name)
 
 	return nil
 }
 
-func runIsolationSegmentsListOrgs(cmd *cobra.Command, args []string) error {
-	nameOrGUID := args[0]
-
+func runIsolationSegmentsListOrgs(cmd *cobra.Command, nameOrGUID string, allPages bool, perPage int) error {
 	client, err := CreateClientWithAPI(cmd.Flag("api").Value.String())
 	if err != nil {
 		return err
@@ -673,13 +491,33 @@ func runIsolationSegmentsListOrgs(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	// List organizations for isolation segment
-	orgs, err := client.IsolationSegments().ListOrganizations(ctx, segment.GUID, nil)
+	params := capi.NewQueryParams()
+	params.PerPage = perPage
+
+	first, err := client.IsolationSegments().ListOrganizations(ctx, segment.GUID, params)
 	if err != nil {
 		return fmt.Errorf("failed to list organizations for isolation segment: %w", err)
 	}
 
-	return renderIsolationSegmentOrgs(orgs.Resources, segment.Name)
+	pages := &PaginationHandler[capi.Organization]{
+		FetchPage: func(ctx context.Context, params *capi.QueryParams, page int) ([]capi.Organization, *capi.Pagination, error) {
+			params.Page = page
+
+			more, err := client.IsolationSegments().ListOrganizations(ctx, segment.GUID, params)
+			if err != nil {
+				return nil, nil, fmt.Errorf("failed to list organizations for isolation segment: %w", err)
+			}
+
+			return more.Resources, &more.Pagination, nil
+		},
+	}
+
+	orgs, err := pages.FetchAllPages(ctx, params, allPages, first.Resources, &first.Pagination)
+	if err != nil {
+		return err
+	}
+
+	return renderIsolationSegmentOrgs(orgs, segment.Name)
 }
 
 func renderIsolationSegmentOrgs(orgs []capi.Organization, segmentName string) error {
@@ -755,7 +593,9 @@ func newIsolationSegmentsListOrgsCommand() *cobra.Command {
 		Short: "List organizations entitled to isolation segment",
 		Long:  "List all organizations that have access to an isolation segment",
 		Args:  cobra.ExactArgs(1),
-		RunE:  runIsolationSegmentsListOrgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return runIsolationSegmentsListOrgs(cmd, args[0], allPages, perPage)
+		},
 	}
 
 	cmd.Flags().BoolVar(&allPages, "all", false, "fetch all pages")
@@ -764,16 +604,8 @@ func newIsolationSegmentsListOrgsCommand() *cobra.Command {
 	return cmd
 }
 
-// IsolationSegmentListSpacesOptions holds options for listing spaces in isolation segments.
-type IsolationSegmentListSpacesOptions struct {
-	AllPages bool
-	PerPage  int
-}
-
 func newIsolationSegmentsListSpacesCommand() *cobra.Command {
-	var opts IsolationSegmentListSpacesOptions
-
-	cmd := &cobra.Command{
+	return &cobra.Command{
 		Use:   "list-spaces ISOLATION_SEGMENT_NAME_OR_GUID",
 		Short: "List spaces using isolation segment",
 		Long:  "List all spaces that use an isolation segment",
@@ -782,11 +614,6 @@ func newIsolationSegmentsListSpacesCommand() *cobra.Command {
 			return runIsolationSegmentsListSpacesCommand(cmd, args[0])
 		},
 	}
-
-	cmd.Flags().BoolVar(&opts.AllPages, "all", false, "fetch all pages")
-	cmd.Flags().IntVar(&opts.PerPage, "per-page", constants.StandardPageSize, "results per page")
-
-	return cmd
 }
 
 func runIsolationSegmentsListSpacesCommand(cmd *cobra.Command, nameOrGUID string) error {
@@ -795,39 +622,61 @@ func runIsolationSegmentsListSpacesCommand(cmd *cobra.Command, nameOrGUID string
 		return err
 	}
 
-	segmentGUID, segmentName, err := findIsolationSegment(client, nameOrGUID)
-	if err != nil {
-		return err
-	}
-
-	spaces, err := listSpacesForSegment(client, segmentGUID)
-	if err != nil {
-		return err
-	}
-
-	return outputIsolationSegmentSpaces(spaces, segmentName)
-}
-
-func listSpacesForSegment(client capi.Client, segmentGUID string) (*capi.ListResponse[capi.Space], error) {
 	ctx := context.Background()
 
-	spaces, err := client.IsolationSegments().ListSpaces(ctx, segmentGUID, nil)
+	segment, err := findIsolationSegmentByNameOrGUID(ctx, client, nameOrGUID)
+	if err != nil {
+		return err
+	}
+
+	spaces, err := listSpacesForSegment(ctx, client, segment.GUID)
+	if err != nil {
+		return err
+	}
+
+	return outputIsolationSegmentSpaces(spaces, segment.Name)
+}
+
+// listSpacesForSegment looks up the spaces in batches, because the segment
+// lists only their GUIDs.
+func listSpacesForSegment(ctx context.Context, client capi.Client, segmentGUID string) ([]capi.Space, error) {
+	related, err := client.IsolationSegments().ListSpaces(ctx, segmentGUID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list spaces for isolation segment: %w", err)
+	}
+
+	spaces := make([]capi.Space, 0, len(related.Data))
+
+	for batch := range slices.Chunk(related.Data, constants.StandardPageSize) {
+		guids := make([]string, 0, len(batch))
+		for _, space := range batch {
+			guids = append(guids, space.GUID)
+		}
+
+		params := capi.NewQueryParams()
+		params.PerPage = len(guids)
+		params.WithFilter("guids", guids...)
+
+		page, err := client.Spaces().List(ctx, params)
+		if err != nil {
+			return nil, fmt.Errorf("failed to look up spaces for isolation segment: %w", err)
+		}
+
+		spaces = append(spaces, page.Resources...)
 	}
 
 	return spaces, nil
 }
 
-func outputIsolationSegmentSpaces(spaces *capi.ListResponse[capi.Space], segmentName string) error {
+func outputIsolationSegmentSpaces(spaces []capi.Space, segmentName string) error {
 	output := viper.GetString("output")
 	switch output {
 	case OutputFormatJSON:
-		return outputIsolationSegmentSpacesJSON(spaces.Resources)
+		return outputIsolationSegmentSpacesJSON(spaces)
 	case OutputFormatYAML:
-		return outputIsolationSegmentSpacesYAML(spaces.Resources)
+		return outputIsolationSegmentSpacesYAML(spaces)
 	default:
-		return outputIsolationSegmentSpacesTable(spaces.Resources, segmentName)
+		return outputIsolationSegmentSpacesTable(spaces, segmentName)
 	}
 }
 

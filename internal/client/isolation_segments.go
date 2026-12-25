@@ -180,25 +180,20 @@ func (c *IsolationSegmentsClient) ListOrganizations(ctx context.Context, guid st
 }
 
 // ListSpaces implements capi.IsolationSegmentsClient.ListSpaces.
-func (c *IsolationSegmentsClient) ListSpaces(ctx context.Context, guid string, params *capi.QueryParams) (*capi.ListResponse[capi.Space], error) {
+func (c *IsolationSegmentsClient) ListSpaces(ctx context.Context, guid string) (*capi.ToManyRelationship, error) {
 	path := fmt.Sprintf("/v3/isolation_segments/%s/relationships/spaces", guid)
 
-	var queryParams url.Values
-	if params != nil {
-		queryParams = params.ToValues()
-	}
-
-	resp, err := c.httpClient.Get(ctx, path, queryParams)
+	resp, err := c.httpClient.Get(ctx, path, nil)
 	if err != nil {
 		return nil, fmt.Errorf("listing spaces for isolation segment: %w", err)
 	}
 
-	var list capi.ListResponse[capi.Space]
+	var spaces capi.ToManyRelationship
 
-	err = json.Unmarshal(resp.Body, &list)
+	err = json.Unmarshal(resp.Body, &spaces)
 	if err != nil {
-		return nil, fmt.Errorf("parsing spaces list: %w", err)
+		return nil, fmt.Errorf("parsing spaces of isolation segment: %w", err)
 	}
 
-	return &list, nil
+	return &spaces, nil
 }

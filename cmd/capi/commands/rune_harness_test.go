@@ -37,7 +37,21 @@ type fakeClient struct {
 	droplets          capi.DropletsClient
 	routes            capi.RoutesClient
 	spaces            capi.SpacesClient
+	featureFlags      capi.FeatureFlagsClient
+	envVarGroups      capi.EnvironmentVariableGroupsClient
+	organizations     capi.OrganizationsClient
+	serviceInstances  capi.ServiceInstancesClient
 }
+
+func (f *fakeClient) FeatureFlags() capi.FeatureFlagsClient { return f.featureFlags }
+
+func (f *fakeClient) EnvironmentVariableGroups() capi.EnvironmentVariableGroupsClient {
+	return f.envVarGroups
+}
+
+func (f *fakeClient) Organizations() capi.OrganizationsClient { return f.organizations }
+
+func (f *fakeClient) ServiceInstances() capi.ServiceInstancesClient { return f.serviceInstances }
 
 func (f *fakeClient) Routes() capi.RoutesClient {
 	if f.routes == nil {
@@ -233,6 +247,42 @@ type recordingIsoSegmentsClient struct {
 	listResult *capi.ListResponse[capi.IsolationSegment]
 	listErr    error
 	listCalled bool
+
+	entitledGUID string
+	entitledOrgs []string
+	revokedGUID  string
+	revokedOrg   string
+	spacesGUID   string
+	spaces       []capi.RelationshipData
+	spacesErr    error
+	orgs         []capi.Organization
+}
+
+func (s *recordingIsoSegmentsClient) EntitleOrganizations(_ context.Context, guid string, orgGUIDs []string) (*capi.ToManyRelationship, error) {
+	s.entitledGUID, s.entitledOrgs = guid, orgGUIDs
+
+	return &capi.ToManyRelationship{}, nil
+}
+
+func (s *recordingIsoSegmentsClient) RevokeOrganization(_ context.Context, guid string, orgGUID string) error {
+	s.revokedGUID, s.revokedOrg = guid, orgGUID
+
+	return nil
+}
+
+func (s *recordingIsoSegmentsClient) ListSpaces(_ context.Context, guid string) (*capi.ToManyRelationship, error) {
+	s.spacesGUID = guid
+
+	return &capi.ToManyRelationship{Data: s.spaces}, s.spacesErr
+}
+
+func (s *recordingIsoSegmentsClient) ListOrganizations(_ context.Context, _ string, params *capi.QueryParams) (*capi.ListResponse[capi.Organization], error) {
+	page := max(params.Page, 1)
+
+	return &capi.ListResponse[capi.Organization]{
+		Pagination: capi.Pagination{TotalPages: len(s.orgs)},
+		Resources:  s.orgs[page-1 : page],
+	}, nil
 }
 
 func (s *recordingIsoSegmentsClient) Get(_ context.Context, guid string) (*capi.IsolationSegment, error) {

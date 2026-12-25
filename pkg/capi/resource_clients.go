@@ -473,7 +473,9 @@ type IsolationSegmentsClient interface {
 	EntitleOrganizations(ctx context.Context, guid string, orgGUIDs []string) (*ToManyRelationship, error)
 	RevokeOrganization(ctx context.Context, guid string, orgGUID string) error
 	ListOrganizations(ctx context.Context, guid string, params *QueryParams) (*ListResponse[Organization], error)
-	ListSpaces(ctx context.Context, guid string, params *QueryParams) (*ListResponse[Space], error)
+	// ListSpaces names the spaces that use the segment. The API returns only
+	// their GUIDs, in one response without pages.
+	ListSpaces(ctx context.Context, guid string) (*ToManyRelationship, error)
 }
 
 // FeatureFlagsClient provides access to Feature Flags resources.

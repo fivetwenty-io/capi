@@ -367,49 +367,21 @@ func TestIsolationSegmentsClient_ListSpaces(t *testing.T) {
 		assert.Equal(t, "/v3/isolation_segments/segment-guid/relationships/spaces", request.URL.Path)
 		assert.Equal(t, "GET", request.Method)
 
-		now := time.Now()
-		response := capi.ListResponse[capi.Space]{
-			Pagination: capi.Pagination{
-				TotalResults: 2,
-				TotalPages:   1,
-				First:        capi.Link{Href: "/v3/isolation_segments/segment-guid/relationships/spaces?page=1"},
-				Last:         capi.Link{Href: "/v3/isolation_segments/segment-guid/relationships/spaces?page=1"},
-			},
-			Resources: []capi.Space{
-				{
-					Resource: capi.Resource{
-						GUID:      testSpaceGUID1,
-						CreatedAt: now,
-						UpdatedAt: now,
-					},
-					Name: "space1",
-				},
-				{
-					Resource: capi.Resource{
-						GUID:      testSpaceGUID2,
-						CreatedAt: now,
-						UpdatedAt: now,
-					},
-					Name: "space2",
-				},
-			},
-		}
-
 		writer.Header().Set("Content-Type", "application/json")
-		assert.NoError(t, json.NewEncoder(writer).Encode(response))
+		_, _ = writer.Write([]byte(`{
+			"data": [{"guid": "space-guid-1"}, {"guid": "space-guid-2"}],
+			"links": {"self": {"href": "https://api.example.org/v3/isolation_segments/segment-guid/relationships/spaces"}}
+		}`))
 	}))
 	defer server.Close()
 
 	httpClient := internalhttp.NewClient(server.URL, nil)
 	isolationSegments := NewIsolationSegmentsClient(httpClient)
 
-	list, err := isolationSegments.ListSpaces(context.Background(), testSegmentGUID, nil)
+	spaces, err := isolationSegments.ListSpaces(context.Background(), testSegmentGUID)
 	require.NoError(t, err)
-	assert.NotNil(t, list)
-	assert.Equal(t, 2, list.Pagination.TotalResults)
-	assert.Len(t, list.Resources, 2)
-	assert.Equal(t, "space1", list.Resources[0].Name)
-	assert.Equal(t, "space2", list.Resources[1].Name)
+	assert.Equal(t, []capi.RelationshipData{{GUID: "space-guid-1"}, {GUID: "space-guid-2"}}, spaces.Data)
+	assert.Contains(t, spaces.Links, "self")
 }
 
 func TestIsolationSegmentsClient_ListOrganizationsWithParams(t *testing.T) {
