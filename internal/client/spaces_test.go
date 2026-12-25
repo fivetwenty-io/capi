@@ -627,3 +627,25 @@ func TestSpacesClient_Create_Body(t *testing.T) {
 	})
 	require.NoError(t, err)
 }
+
+func TestRelationshipLinks(t *testing.T) {
+	t.Parallel()
+
+	var toOne capi.Relationship
+
+	require.NoError(t, json.Unmarshal([]byte(`{"data":{"guid":"a"},"links":{"self":{"href":"/one"}}}`), &toOne))
+	assert.Equal(t, "/one", toOne.Links["self"].Href)
+
+	var toMany capi.ToManyRelationship
+
+	require.NoError(t, json.Unmarshal([]byte(`{"data":[{"guid":"a"}],"links":{"self":{"href":"/many"}}}`), &toMany))
+	assert.Equal(t, "/many", toMany.Links["self"].Href)
+
+	// Requests built by a caller carry no links.
+	body, err := json.Marshal([]any{
+		capi.Relationship{Data: &capi.RelationshipData{GUID: "a"}},
+		capi.ToManyRelationship{Data: []capi.RelationshipData{{GUID: "a"}}},
+	})
+	require.NoError(t, err)
+	assert.JSONEq(t, `[{"data":{"guid":"a"}},{"data":[{"guid":"a"}]}]`, string(body))
+}

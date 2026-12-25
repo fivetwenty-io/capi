@@ -333,7 +333,7 @@ func TestSecurityGroupsClient_BindRunningSpaces(t *testing.T) {
 		assert.Equal(t, testSpaceGUID1, requestBody.Data[0].GUID)
 		assert.Equal(t, testSpaceGUID2, requestBody.Data[1].GUID)
 
-		response := capi.ToManyRelationship(requestBody)
+		response := capi.ToManyRelationship{Data: requestBody.Data}
 
 		writer.Header().Set("Content-Type", "application/json")
 		assert.NoError(t, json.NewEncoder(writer).Encode(response))
@@ -382,7 +382,7 @@ func TestSecurityGroupsClient_BindStagingSpaces(t *testing.T) {
 		assert.Len(t, requestBody.Data, 1)
 		assert.Equal(t, testSpaceGUID1, requestBody.Data[0].GUID)
 
-		response := capi.ToManyRelationship(requestBody)
+		response := capi.ToManyRelationship{Data: requestBody.Data}
 
 		writer.Header().Set("Content-Type", "application/json")
 		assert.NoError(t, json.NewEncoder(writer).Encode(response))

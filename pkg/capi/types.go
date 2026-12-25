@@ -81,6 +81,9 @@ type Metadata struct {
 // Relationship represents a to-one relationship.
 type Relationship struct {
 	Data *RelationshipData `json:"data,omitempty" yaml:"data,omitempty"`
+	// Links is set only on responses from relationship endpoints. Leave it nil
+	// in a request, because the API rejects it there.
+	Links Links `json:"links,omitempty" yaml:"links,omitempty"`
 }
 
 // RelationshipData contains the GUID of the related resource.
@@ -99,6 +102,9 @@ type RelationshipData struct {
 // ToManyRelationship represents a to-many relationship.
 type ToManyRelationship struct {
 	Data []RelationshipData `json:"data" yaml:"data"`
+	// Links is set only on responses from relationship endpoints. Leave it nil
+	// in a request, because the API rejects it there.
+	Links Links `json:"links,omitempty" yaml:"links,omitempty"`
 }
 
 // Pagination represents pagination information.
