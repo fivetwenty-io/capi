@@ -1252,12 +1252,14 @@ func runSpacesFeaturesListCommand(cmd *cobra.Command, args []string) error {
 		table := tablewriter.NewWriter(os.Stdout)
 		table.Header("Feature", "Status")
 
-		status := constants.StatusDisabled
-		if features.SSHEnabled {
-			status = constants.StatusEnabled
-		}
+		for _, feature := range features.Resources {
+			status := constants.StatusDisabled
+			if feature.Enabled {
+				status = constants.StatusEnabled
+			}
 
-		_ = table.Append("ssh", status)
+			_ = table.Append(feature.Name, status)
+		}
 
 		_, _ = fmt.Fprintf(os.Stdout, "Features for space '%s':\n\n", space.Name)
 

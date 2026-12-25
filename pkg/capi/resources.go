@@ -187,9 +187,20 @@ type SpaceRelationships struct {
 	Quota        *Relationship `json:"quota,omitempty" yaml:"quota,omitempty"`
 }
 
-// SpaceFeatures represents space features.
+// SpaceFeatures represents the list of space features.
 type SpaceFeatures struct {
-	SSHEnabled bool `json:"ssh_enabled" yaml:"ssh_enabled"`
+	Resources []SpaceFeature `json:"resources" yaml:"resources"`
+}
+
+// SSHEnabled reports whether the "ssh" feature is in the list and enabled.
+func (f *SpaceFeatures) SSHEnabled() bool {
+	for _, feature := range f.Resources {
+		if feature.Name == "ssh" {
+			return feature.Enabled
+		}
+	}
+
+	return false
 }
 
 // SpaceFeature represents a single space feature.

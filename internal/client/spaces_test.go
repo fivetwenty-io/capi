@@ -589,3 +589,21 @@ func TestSpacesClient_DeleteUnmappedRoutes(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "job-guid", job.GUID)
 }
+
+func TestSpacesClient_GetFeatures_List(t *testing.T) {
+	t.Parallel()
+
+	client := newCallSequenceClient(t, expectedCall{
+		method: http.MethodGet,
+		uri:    "/v3/spaces/space-guid/features",
+		status: http.StatusOK,
+		reply:  `{"resources":[{"name":"ssh","description":"Enable SSHing into apps in the space.","enabled":true}]}`,
+	})
+
+	features, err := client.Spaces().GetFeatures(context.Background(), testSpaceGUID)
+	require.NoError(t, err)
+	require.Len(t, features.Resources, 1)
+	assert.Equal(t, "ssh", features.Resources[0].Name)
+	assert.True(t, features.SSHEnabled())
+	assert.False(t, (&capi.SpaceFeatures{}).SSHEnabled())
+}
