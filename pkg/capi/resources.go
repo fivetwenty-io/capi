@@ -1108,34 +1108,67 @@ type ProcessInstance struct {
 
 // ProcessStats represents statistics for a process.
 type ProcessStats struct {
-	Pagination *Pagination          `json:"pagination" yaml:"pagination"`
-	Resources  []ProcessStatsDetail `json:"resources"  yaml:"resources"`
+	Resources []ProcessStatsDetail `json:"resources" yaml:"resources"`
 }
 
 // ProcessStatsDetail represents detailed statistics for a process instance.
 type ProcessStatsDetail struct {
-	Type             string                `json:"type"                        yaml:"type"`
-	Index            int                   `json:"index"                       yaml:"index"`
-	State            string                `json:"state"                       yaml:"state"`
-	Usage            *ProcessUsage         `json:"usage,omitempty"             yaml:"usage,omitempty"`
-	Host             string                `json:"host,omitempty"              yaml:"host,omitempty"`
-	InstancePorts    []ProcessInstancePort `json:"instance_ports,omitempty"    yaml:"instance_ports,omitempty"`
-	Uptime           int                   `json:"uptime,omitempty"            yaml:"uptime,omitempty"`
-	MemQuota         int64                 `json:"mem_quota,omitempty"         yaml:"mem_quota,omitempty"`
-	DiskQuota        int64                 `json:"disk_quota,omitempty"        yaml:"disk_quota,omitempty"`
-	FdsQuota         int                   `json:"fds_quota,omitempty"         yaml:"fds_quota,omitempty"`
-	IsolationSegment *string               `json:"isolation_segment,omitempty" yaml:"isolation_segment,omitempty"`
-	Details          *string               `json:"details,omitempty"           yaml:"details,omitempty"`
+	Type         string `json:"type"                    yaml:"type"`
+	Index        int    `json:"index"                   yaml:"index"`
+	InstanceGUID string `json:"instance_guid,omitempty" yaml:"instance_guid,omitempty"`
+	State        string `json:"state"                   yaml:"state"`
+	// Routable reports whether the instance receives traffic; nil when
+	// unknown.
+	Routable *bool `json:"routable,omitempty" yaml:"routable,omitempty"`
+	// Usage is nil when the platform has no metrics for the instance.
+	Usage              *ProcessUsage         `json:"usage,omitempty"                yaml:"usage,omitempty"`
+	Host               string                `json:"host,omitempty"                 yaml:"host,omitempty"`
+	InstanceInternalIP string                `json:"instance_internal_ip,omitempty" yaml:"instance_internal_ip,omitempty"`
+	InstancePorts      []ProcessInstancePort `json:"instance_ports,omitempty"       yaml:"instance_ports,omitempty"`
+	Uptime             int                   `json:"uptime,omitempty"               yaml:"uptime,omitempty"`
+	// MemQuota, DiskQuota, and FdsQuota are nil when the platform reported
+	// none.
+	MemQuota  *int64 `json:"mem_quota,omitempty"  yaml:"mem_quota,omitempty"`
+	DiskQuota *int64 `json:"disk_quota,omitempty" yaml:"disk_quota,omitempty"`
+	FdsQuota  *int   `json:"fds_quota,omitempty"  yaml:"fds_quota,omitempty"`
+	// LogRateLimit is in bytes per second, and -1 means unlimited. It is nil
+	// when the platform reported none.
+	LogRateLimit     *int64  `json:"log_rate_limit,omitempty"    yaml:"log_rate_limit,omitempty"`
+	IsolationSegment *string `json:"isolation_segment,omitempty" yaml:"isolation_segment,omitempty"`
+	Details          *string `json:"details,omitempty"           yaml:"details,omitempty"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler. The API sends an empty usage
+// object when it has no metrics, which leaves Usage nil.
+func (d *ProcessStatsDetail) UnmarshalJSON(data []byte) error {
+	type plain ProcessStatsDetail
+
+	var decoded plain
+
+	err := json.Unmarshal(data, &decoded)
+	if err != nil {
+		return fmt.Errorf("decoding process stats: %w", err)
+	}
+
+	if decoded.Usage != nil && *decoded.Usage == (ProcessUsage{}) {
+		decoded.Usage = nil
+	}
+
+	*d = ProcessStatsDetail(decoded)
+
+	return nil
 }
 
 // ProcessUsage represents CPU and memory usage for a process instance.
 type ProcessUsage struct {
-	Time           string  `json:"time"                      yaml:"time"`
-	CPU            float64 `json:"cpu"                       yaml:"cpu"`
-	CPUEntitlement float64 `json:"cpu_entitlement,omitempty" yaml:"cpu_entitlement,omitempty"`
-	Mem            int64   `json:"mem"                       yaml:"mem"`
-	Disk           int64   `json:"disk"                      yaml:"disk"`
-	LogRate        int     `json:"log_rate"                  yaml:"log_rate"`
+	Time string  `json:"time" yaml:"time"`
+	CPU  float64 `json:"cpu"  yaml:"cpu"`
+	// CPUEntitlement is the share of the entitled CPU in use; nil when the
+	// platform does not report it.
+	CPUEntitlement *float64 `json:"cpu_entitlement,omitempty" yaml:"cpu_entitlement,omitempty"`
+	Mem            int64    `json:"mem"                       yaml:"mem"`
+	Disk           int64    `json:"disk"                      yaml:"disk"`
+	LogRate        int      `json:"log_rate"                  yaml:"log_rate"`
 }
 
 // ProcessInstancePort represents port mappings for a process instance.

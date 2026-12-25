@@ -355,10 +355,6 @@ func TestProcessesClient_GetStats(t *testing.T) {
 
 		isolationSegment := "default"
 		response := capi.ProcessStats{
-			Pagination: &capi.Pagination{
-				TotalResults: 2,
-				TotalPages:   1,
-			},
 			Resources: []capi.ProcessStatsDetail{
 				{
 					Type:  testWebProcessType,
@@ -367,7 +363,7 @@ func TestProcessesClient_GetStats(t *testing.T) {
 					Usage: &capi.ProcessUsage{
 						Time:           time.Now().Format(time.RFC3339Nano),
 						CPU:            0.15,
-						CPUEntitlement: 0.2,
+						CPUEntitlement: float64Ptr(0.2),
 						Mem:            134217728,
 						Disk:           268435456,
 						LogRate:        100,
@@ -382,9 +378,9 @@ func TestProcessesClient_GetStats(t *testing.T) {
 						},
 					},
 					Uptime:           3600,
-					MemQuota:         268435456,
-					DiskQuota:        1073741824,
-					FdsQuota:         16384,
+					MemQuota:         int64Ptr(268435456),
+					DiskQuota:        int64Ptr(1073741824),
+					FdsQuota:         intPtr(16384),
 					IsolationSegment: &isolationSegment,
 				},
 				{
@@ -400,9 +396,9 @@ func TestProcessesClient_GetStats(t *testing.T) {
 					},
 					Host:      "10.0.0.2",
 					Uptime:    3600,
-					MemQuota:  268435456,
-					DiskQuota: 1073741824,
-					FdsQuota:  16384,
+					MemQuota:  int64Ptr(268435456),
+					DiskQuota: int64Ptr(1073741824),
+					FdsQuota:  intPtr(16384),
 				},
 			},
 		}
@@ -419,7 +415,6 @@ func TestProcessesClient_GetStats(t *testing.T) {
 	stats, err := client.Processes().GetStats(context.Background(), testProcessGUIDFixture)
 	require.NoError(t, err)
 	require.NotNil(t, stats)
-	assert.Equal(t, 2, stats.Pagination.TotalResults)
 	assert.Len(t, stats.Resources, 2)
 
 	// Check first instance
@@ -541,3 +536,51 @@ func TestProcessesClient_GetWithEmbed(t *testing.T) {
 func intPtr(i int) *int {
 	return &i
 }
+
+func TestProcessesClient_GetStatsNullableFields(t *testing.T) {
+	t.Parallel()
+
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodGet,
+		uri:    "/v3/processes/process-guid/stats",
+		status: http.StatusOK,
+		reply: `{"resources":[
+			{"type":"web","index":0,"instance_guid":"instance-guid","state":"RUNNING","routable":true,
+			 "host":"10.0.0.1","instance_internal_ip":"10.255.0.1","uptime":5,"mem_quota":268435456,
+			 "disk_quota":1073741824,"log_rate_limit":-1,"fds_quota":16384,
+			 "usage":{"time":"2026-01-02T03:04:05Z","cpu":0,"cpu_entitlement":null,"mem":0,"disk":0,"log_rate":0}},
+			{"type":"web","index":1,"instance_guid":"other","state":"STARTING","routable":null,
+			 "mem_quota":null,"disk_quota":null,"log_rate_limit":null,"fds_quota":null,"usage":{}},
+			{"type":"web","index":2,"state":"DOWN","uptime":0}
+		]}`,
+	})
+
+	stats, err := client.Processes().GetStats(context.Background(), "process-guid")
+	require.NoError(t, err)
+	require.Len(t, stats.Resources, 3)
+
+	running := stats.Resources[0]
+	require.NotNil(t, running.Usage)
+	assert.Nil(t, running.Usage.CPUEntitlement)
+	assert.Equal(t, "instance-guid", running.InstanceGUID)
+	assert.Equal(t, "10.255.0.1", running.InstanceInternalIP)
+	assert.True(t, *running.Routable)
+	assert.Equal(t, int64(-1), *running.LogRateLimit)
+	assert.Equal(t, int64(268435456), *running.MemQuota)
+	assert.Equal(t, int64(1073741824), *running.DiskQuota)
+	assert.Equal(t, 16384, *running.FdsQuota)
+
+	starting := stats.Resources[1]
+	assert.Nil(t, starting.Usage)
+	assert.Nil(t, starting.Routable)
+	assert.Nil(t, starting.MemQuota)
+	assert.Nil(t, starting.DiskQuota)
+	assert.Nil(t, starting.FdsQuota)
+	assert.Nil(t, starting.LogRateLimit)
+
+	assert.Nil(t, stats.Resources[2].Usage)
+}
+
+func float64Ptr(value float64) *float64 { return &value }
+
+func int64Ptr(value int64) *int64 { return &value }
