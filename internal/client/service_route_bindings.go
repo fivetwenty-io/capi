@@ -158,12 +158,14 @@ func (c *ServiceRouteBindingsClient) GetParameters(ctx context.Context, guid str
 		return nil, fmt.Errorf("getting service route binding parameters: %w", err)
 	}
 
-	var params capi.ServiceRouteBindingParameters
+	// The API returns the parameters as a bare JSON object, as it does for
+	// service instances.
+	var params map[string]any
 
 	err = json.Unmarshal(resp.Body, &params)
 	if err != nil {
 		return nil, fmt.Errorf("parsing service route binding parameters: %w", err)
 	}
 
-	return &params, nil
+	return &capi.ServiceRouteBindingParameters{Parameters: params}, nil
 }

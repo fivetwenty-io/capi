@@ -492,7 +492,7 @@ func TestServiceCredentialBindingsClient_GetParameters(t *testing.T) {
 		}
 
 		writer.Header().Set("Content-Type", "application/json")
-		assert.NoError(t, json.NewEncoder(writer).Encode(params))
+		assert.NoError(t, json.NewEncoder(writer).Encode(params.Parameters))
 	}))
 	defer server.Close()
 

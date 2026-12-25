@@ -178,12 +178,14 @@ func (c *ServiceCredentialBindingsClient) GetParameters(ctx context.Context, gui
 		return nil, fmt.Errorf("getting service credential binding parameters: %w", err)
 	}
 
-	var params capi.ServiceCredentialBindingParameters
+	// The API returns the parameters as a bare JSON object, as it does for
+	// service instances.
+	var params map[string]any
 
 	err = json.Unmarshal(resp.Body, &params)
 	if err != nil {
 		return nil, fmt.Errorf("parsing service credential binding parameters response: %w", err)
 	}
 
-	return &params, nil
+	return &capi.ServiceCredentialBindingParameters{Parameters: params}, nil
 }
