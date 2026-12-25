@@ -182,7 +182,7 @@ func newSidecarsUpdateCommand() *cobra.Command {
 			}
 
 			if cmd.Flags().Changed("memory") {
-				updateReq.MemoryInMB = &memoryInMB
+				updateReq.MemoryInMB = capi.NewNullable(memoryInMB)
 			}
 
 			// Update sidecar

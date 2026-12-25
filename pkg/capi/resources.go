@@ -2111,7 +2111,8 @@ type SidecarUpdateRequest struct {
 	Name         *string  `json:"name,omitempty"          yaml:"name,omitempty"`
 	Command      *string  `json:"command,omitempty"       yaml:"command,omitempty"`
 	ProcessTypes []string `json:"process_types,omitempty" yaml:"process_types,omitempty"`
-	MemoryInMB   *int     `json:"memory_in_mb,omitempty"  yaml:"memory_in_mb,omitempty"`
+	// MemoryInMB sets the memory limit, and Null removes it.
+	MemoryInMB Nullable[int] `json:"memory_in_mb,omitzero" yaml:"memory_in_mb,omitempty"`
 }
 
 // Revision represents a revision.

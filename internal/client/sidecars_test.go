@@ -166,3 +166,21 @@ func TestSidecarsClient_ListForProcess(t *testing.T) {
 	assert.Equal(t, "echo hello1", result.Resources[0].Command)
 	assert.Equal(t, "echo hello2", result.Resources[1].Command)
 }
+
+func TestSidecarsClient_UpdateRemovesMemoryLimit(t *testing.T) {
+	t.Parallel()
+
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodPatch,
+		uri:    "/v3/sidecars/sidecar-guid",
+		body:   `{"memory_in_mb":null}`,
+		status: http.StatusOK,
+		reply:  `{"guid":"sidecar-guid","memory_in_mb":null}`,
+	})
+
+	sidecar, err := client.Sidecars().Update(context.Background(), "sidecar-guid", &capi.SidecarUpdateRequest{
+		MemoryInMB: capi.Null[int](),
+	})
+	require.NoError(t, err)
+	assert.Nil(t, sidecar.MemoryInMB)
+}
