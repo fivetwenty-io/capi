@@ -456,25 +456,23 @@ func findSpaceByName(ctx context.Context, client capi.Client, spaceName string, 
 }
 
 // buildUpdateRequest builds an update request for a security group.
-func buildUpdateRequest(cmd *cobra.Command, securityGroup *capi.SecurityGroup, newName, rulesFile string, globalRunning, globalStaging bool) (*capi.SecurityGroupUpdateRequest, error) {
+func buildUpdateRequest(cmd *cobra.Command, newName, rulesFile string, globalRunning, globalStaging bool) (*capi.SecurityGroupUpdateRequest, error) {
 	updateReq := &capi.SecurityGroupUpdateRequest{}
 
 	if newName != "" {
 		updateReq.Name = &newName
 	}
 
-	// Set global enablement if specified
+	// Send only the global enablement flags that were set.
 	if cmd.Flags().Changed("global-running") || cmd.Flags().Changed("global-staging") {
-		updateReq.GloballyEnabled = &capi.SecurityGroupGloballyEnabled{
-			Running: securityGroup.GloballyEnabled.Running,
-			Staging: securityGroup.GloballyEnabled.Staging,
-		}
+		updateReq.GloballyEnabled = &capi.SecurityGroupGloballyEnabledUpdate{}
+
 		if cmd.Flags().Changed("global-running") {
-			updateReq.GloballyEnabled.Running = globalRunning
+			updateReq.GloballyEnabled.Running = &globalRunning
 		}
 
 		if cmd.Flags().Changed("global-staging") {
-			updateReq.GloballyEnabled.Staging = globalStaging
+			updateReq.GloballyEnabled.Staging = &globalStaging
 		}
 	}
 
@@ -517,7 +515,7 @@ func newSecurityGroupsUpdateCommand() *cobra.Command {
 				return err
 			}
 
-			updateReq, err := buildUpdateRequest(cmd, securityGroup, newName, rulesFile, globalRunning, globalStaging)
+			updateReq, err := buildUpdateRequest(cmd, newName, rulesFile, globalRunning, globalStaging)
 			if err != nil {
 				return err
 			}

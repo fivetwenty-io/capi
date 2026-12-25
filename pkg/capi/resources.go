@@ -586,8 +586,8 @@ type SecurityGroupRule struct {
 
 // SecurityGroupRelationships represents security group relationships.
 type SecurityGroupRelationships struct {
-	RunningSpaces ToManyRelationship `json:"running_spaces" yaml:"running_spaces"`
-	StagingSpaces ToManyRelationship `json:"staging_spaces" yaml:"staging_spaces"`
+	RunningSpaces ToManyRelationship `json:"running_spaces,omitzero" yaml:"running_spaces"`
+	StagingSpaces ToManyRelationship `json:"staging_spaces,omitzero" yaml:"staging_spaces"`
 }
 
 // SecurityGroupCreateRequest represents a request to create a security group.
@@ -607,9 +607,17 @@ type SecurityGroupUpdateRequest struct {
 	// Name updates the group name; nil leaves it unchanged.
 	Name *string `json:"name,omitempty" yaml:"name,omitempty"`
 	// GloballyEnabled updates default running/staging enablement.
-	GloballyEnabled *SecurityGroupGloballyEnabled `json:"globally_enabled,omitempty" yaml:"globally_enabled,omitempty"`
-	// Rules replaces the ruleset when provided.
-	Rules []SecurityGroupRule `json:"rules,omitempty" yaml:"rules,omitempty"`
+	GloballyEnabled *SecurityGroupGloballyEnabledUpdate `json:"globally_enabled,omitempty" yaml:"globally_enabled,omitempty"`
+	// Rules replaces the rules. Nil leaves them unchanged, and an empty
+	// slice removes them all.
+	Rules []SecurityGroupRule `json:"rules,omitzero" yaml:"rules,omitempty"`
+}
+
+// SecurityGroupGloballyEnabledUpdate changes the default binding of a
+// security group. A nil field leaves that setting unchanged.
+type SecurityGroupGloballyEnabledUpdate struct {
+	Running *bool `json:"running,omitempty" yaml:"running,omitempty"`
+	Staging *bool `json:"staging,omitempty" yaml:"staging,omitempty"`
 }
 
 // SecurityGroupBindRequest represents a request to bind a security group to spaces.

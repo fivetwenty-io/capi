@@ -245,8 +245,8 @@ func TestSecurityGroupsClient_Update(t *testing.T) {
 		assert.NotNil(t, requestBody.Name)
 		assert.Equal(t, "updated-sg", *requestBody.Name)
 		assert.NotNil(t, requestBody.GloballyEnabled)
-		assert.False(t, requestBody.GloballyEnabled.Running)
-		assert.True(t, requestBody.GloballyEnabled.Staging)
+		assert.Equal(t, boolPtr(false), requestBody.GloballyEnabled.Running)
+		assert.Equal(t, boolPtr(true), requestBody.GloballyEnabled.Staging)
 
 		now := time.Now()
 		securityGroup := capi.SecurityGroup{
@@ -256,7 +256,7 @@ func TestSecurityGroupsClient_Update(t *testing.T) {
 				UpdatedAt: now,
 			},
 			Name:            *requestBody.Name,
-			GloballyEnabled: *requestBody.GloballyEnabled,
+			GloballyEnabled: capi.SecurityGroupGloballyEnabled{Running: false, Staging: true},
 			Rules:           requestBody.Rules,
 		}
 
@@ -272,9 +272,9 @@ func TestSecurityGroupsClient_Update(t *testing.T) {
 	ports := "443"
 	request := &capi.SecurityGroupUpdateRequest{
 		Name: &name,
-		GloballyEnabled: &capi.SecurityGroupGloballyEnabled{
-			Running: false,
-			Staging: true,
+		GloballyEnabled: &capi.SecurityGroupGloballyEnabledUpdate{
+			Running: boolPtr(false),
+			Staging: boolPtr(true),
 		},
 		Rules: []capi.SecurityGroupRule{
 			{
@@ -415,4 +415,79 @@ func TestSecurityGroupsClient_UnbindStagingSpace(t *testing.T) {
 
 	err := securityGroups.UnbindStagingSpace(context.Background(), testSecurityGroupGUID, testSpaceGUID)
 	require.NoError(t, err)
+}
+
+func TestSecurityGroupsClient_Update_Body(t *testing.T) {
+	t.Parallel()
+
+	enabled, disabled := true, false
+
+	tests := []struct {
+		name    string
+		request *capi.SecurityGroupUpdateRequest
+		body    string
+	}{
+		{
+			name: "enable running only",
+			request: &capi.SecurityGroupUpdateRequest{
+				GloballyEnabled: &capi.SecurityGroupGloballyEnabledUpdate{Running: &enabled},
+			},
+			body: `{"globally_enabled":{"running":true}}`,
+		},
+		{
+			name: "disable staging only",
+			request: &capi.SecurityGroupUpdateRequest{
+				GloballyEnabled: &capi.SecurityGroupGloballyEnabledUpdate{Staging: &disabled},
+			},
+			body: `{"globally_enabled":{"staging":false}}`,
+		},
+		{
+			name:    "remove all rules",
+			request: &capi.SecurityGroupUpdateRequest{Rules: []capi.SecurityGroupRule{}},
+			body:    `{"rules":[]}`,
+		},
+		{
+			name:    "leave everything unchanged",
+			request: &capi.SecurityGroupUpdateRequest{},
+			body:    `{}`,
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			client := newExpectedCallClient(t, expectedCall{
+				method: http.MethodPatch,
+				uri:    "/v3/security_groups/sg-guid",
+				body:   test.body,
+				status: http.StatusOK,
+				reply:  `{"guid":"sg-guid"}`,
+			})
+
+			_, err := client.SecurityGroups().Update(context.Background(), testSecurityGroupGUID, test.request)
+			require.NoError(t, err)
+		})
+	}
+}
+
+func TestSecurityGroupsClient_Create_OneSideBound(t *testing.T) {
+	t.Parallel()
+
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodPost,
+		uri:    "/v3/security_groups",
+		body:   `{"name":"sg","relationships":{"running_spaces":{"data":[{"guid":"space-guid"}]}}}`,
+		status: http.StatusCreated,
+		reply:  `{"guid":"sg-guid","relationships":{"running_spaces":{"data":[{"guid":"space-guid"}]},"staging_spaces":{"data":[]}}}`,
+	})
+
+	group, err := client.SecurityGroups().Create(context.Background(), &capi.SecurityGroupCreateRequest{
+		Name: "sg",
+		Relationships: &capi.SecurityGroupRelationships{
+			RunningSpaces: capi.ToManyRelationship{Data: []capi.RelationshipData{{GUID: testSpaceGUID}}},
+		},
+	})
+	require.NoError(t, err)
+	assert.Empty(t, group.Relationships.StagingSpaces.Data)
 }
