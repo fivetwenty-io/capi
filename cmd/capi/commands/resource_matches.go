@@ -123,10 +123,10 @@ func parseResourceString(resourceStr string) (capi.ResourceMatch, error) {
 	}
 
 	return capi.ResourceMatch{
-		SHA1: sha1,
-		Size: size,
-		Path: path,
-		Mode: mode,
+		Checksum:    capi.ResourceChecksum{Value: sha1},
+		SizeInBytes: size,
+		Path:        path,
+		Mode:        mode,
 	}, nil
 }
 
@@ -211,8 +211,8 @@ func renderResourceMatchesTable(matches *capi.ResourceMatches, resourceList []ca
 
 	for _, resource := range matches.Resources {
 		_ = table.Append(
-			resource.SHA1,
-			strconv.FormatInt(resource.Size, 10),
+			resource.Checksum.Value,
+			strconv.FormatInt(resource.SizeInBytes, 10),
 			resource.Path,
 			resource.Mode,
 		)
@@ -235,11 +235,11 @@ func printUploadOptimization(resourceList []capi.ResourceMatch, matchedResources
 	)
 
 	for _, resource := range resourceList {
-		totalSizeToUpload += resource.Size
+		totalSizeToUpload += resource.SizeInBytes
 	}
 
 	for _, resource := range matchedResources {
-		totalSizeMatched += resource.Size
+		totalSizeMatched += resource.SizeInBytes
 	}
 
 	sizeSavings := totalSizeMatched

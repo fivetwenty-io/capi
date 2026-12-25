@@ -723,15 +723,7 @@ type PackageUploadRequest struct {
 	// Bits is the ZIP file contents for bits packages. Not JSON-encoded.
 	Bits []byte `json:"-" yaml:"-"`
 	// Resources lists matched resources to enable resource-only uploads.
-	Resources []PackageResource `json:"resources,omitempty" yaml:"resources,omitempty"`
-}
-
-// PackageResource represents a resource in a package upload.
-type PackageResource struct {
-	SHA1 string `json:"sha1" yaml:"sha1"`
-	Size int64  `json:"size" yaml:"size"`
-	Path string `json:"path" yaml:"path"`
-	Mode string `json:"mode" yaml:"mode"`
+	Resources []ResourceMatch `json:"resources,omitempty" yaml:"resources,omitempty"`
 }
 
 // PackageCopyRequest represents a request to copy a package.
@@ -2296,16 +2288,24 @@ type ResourceMatches struct {
 	Resources []ResourceMatch `json:"resources" yaml:"resources"`
 }
 
-// ResourceMatch represents a single resource match.
+// ResourceMatch describes one application file, for resource matching and
+// for package uploads that reuse files the platform already has.
 type ResourceMatch struct {
-	SHA1 string `json:"sha1" yaml:"sha1"`
-	Size int64  `json:"size" yaml:"size"`
-	Path string `json:"path" yaml:"path"`
-	Mode string `json:"mode" yaml:"mode"`
+	Checksum    ResourceChecksum `json:"checksum"       yaml:"checksum"`
+	SizeInBytes int64            `json:"size_in_bytes"  yaml:"size_in_bytes"`
+	Path        string           `json:"path,omitempty" yaml:"path,omitempty"`
+	// Mode is the file mode in octal, such as "644".
+	Mode string `json:"mode,omitempty" yaml:"mode,omitempty"`
+}
+
+// ResourceChecksum identifies the content of a file.
+type ResourceChecksum struct {
+	// Value is the SHA-1 of the file as 40 hexadecimal characters.
+	Value string `json:"value" yaml:"value"`
 }
 
 // ResourceMatchesRequest represents a request to create resource matches.
 type ResourceMatchesRequest struct {
-	// Resources lists files (sha1, size, path, mode) to check for blob reuse.
+	// Resources lists files to check for blob reuse.
 	Resources []ResourceMatch `json:"resources" yaml:"resources"`
 }

@@ -159,10 +159,10 @@ func optimizedPackageUpload(client capi.Client, packageGUID string, files []File
     var resources []capi.ResourceMatch
     for _, file := range files {
         resources = append(resources, capi.ResourceMatch{
-            Path: file.Path,
-            SHA1: file.SHA1,
-            Size: file.Size,
-            Mode: file.Mode,
+            Checksum:    capi.ResourceChecksum{Value: file.SHA1},
+            SizeInBytes: file.Size,
+            Path:        file.Path,
+            Mode:        file.Mode,
         })
     }
     
@@ -179,7 +179,7 @@ func optimizedPackageUpload(client capi.Client, packageGUID string, files []File
     matchedFiles := make(map[string]bool)
     
     for _, match := range matches.Resources {
-        matchedFiles[match.SHA1] = true
+        matchedFiles[match.Checksum.Value] = true
     }
     
     for _, file := range files {

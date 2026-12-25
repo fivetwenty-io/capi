@@ -25,18 +25,18 @@ func TestResourceMatchesClient_Create(t *testing.T) {
 		_ = json.NewDecoder(request.Body).Decode(&req)
 		assert.Len(t, req.Resources, 2)
 		assert.Equal(t, "file1.txt", req.Resources[0].Path)
-		assert.Equal(t, "checksum1", req.Resources[0].SHA1)
+		assert.Equal(t, "checksum1", req.Resources[0].Checksum.Value)
 		assert.Equal(t, "file2.txt", req.Resources[1].Path)
-		assert.Equal(t, "checksum2", req.Resources[1].SHA1)
+		assert.Equal(t, "checksum2", req.Resources[1].Checksum.Value)
 
 		// Mock response - only the first file matches
 		response := capi.ResourceMatches{
 			Resources: []capi.ResourceMatch{
 				{
-					Path: "file1.txt",
-					SHA1: "checksum1",
-					Size: 1024,
-					Mode: "0644",
+					Path:        "file1.txt",
+					Checksum:    capi.ResourceChecksum{Value: "checksum1"},
+					SizeInBytes: 1024,
+					Mode:        "0644",
 				},
 			},
 		}
@@ -53,16 +53,16 @@ func TestResourceMatchesClient_Create(t *testing.T) {
 	response, err := client.ResourceMatches().Create(context.Background(), &capi.ResourceMatchesRequest{
 		Resources: []capi.ResourceMatch{
 			{
-				Path: "file1.txt",
-				SHA1: "checksum1",
-				Size: 1024,
-				Mode: "0644",
+				Path:        "file1.txt",
+				Checksum:    capi.ResourceChecksum{Value: "checksum1"},
+				SizeInBytes: 1024,
+				Mode:        "0644",
 			},
 			{
-				Path: "file2.txt",
-				SHA1: "checksum2",
-				Size: 2048,
-				Mode: "0644",
+				Path:        "file2.txt",
+				Checksum:    capi.ResourceChecksum{Value: "checksum2"},
+				SizeInBytes: 2048,
+				Mode:        "0644",
 			},
 		},
 	})
@@ -70,8 +70,8 @@ func TestResourceMatchesClient_Create(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, response.Resources, 1)
 	assert.Equal(t, "file1.txt", response.Resources[0].Path)
-	assert.Equal(t, "checksum1", response.Resources[0].SHA1)
-	assert.Equal(t, int64(1024), response.Resources[0].Size)
+	assert.Equal(t, "checksum1", response.Resources[0].Checksum.Value)
+	assert.Equal(t, int64(1024), response.Resources[0].SizeInBytes)
 	assert.Equal(t, "0644", response.Resources[0].Mode)
 }
 
@@ -104,20 +104,46 @@ func TestResourceMatchesClient_CreateEmpty(t *testing.T) {
 	response, err := client.ResourceMatches().Create(context.Background(), &capi.ResourceMatchesRequest{
 		Resources: []capi.ResourceMatch{
 			{
-				Path: "new-file1.txt",
-				SHA1: "new-checksum1",
-				Size: 512,
-				Mode: "0644",
+				Path:        "new-file1.txt",
+				Checksum:    capi.ResourceChecksum{Value: "new-checksum1"},
+				SizeInBytes: 512,
+				Mode:        "0644",
 			},
 			{
-				Path: "new-file2.txt",
-				SHA1: "new-checksum2",
-				Size: 1024,
-				Mode: "0755",
+				Path:        "new-file2.txt",
+				Checksum:    capi.ResourceChecksum{Value: "new-checksum2"},
+				SizeInBytes: 1024,
+				Mode:        "0755",
 			},
 		},
 	})
 
 	require.NoError(t, err)
 	assert.Empty(t, response.Resources)
+}
+
+func TestResourceMatchesClient_CreateWireShape(t *testing.T) {
+	t.Parallel()
+
+	const resource = `{"checksum":{"value":"002d760bea1be268e27077412e11a320d0f164d3"},` +
+		`"size_in_bytes":36,"path":"lib/app.rb","mode":"644"}`
+
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodPost,
+		uri:    "/v3/resource_matches",
+		body:   `{"resources":[` + resource + `]}`,
+		status: http.StatusCreated,
+		reply:  `{"resources":[` + resource + `]}`,
+	})
+
+	files := []capi.ResourceMatch{{
+		Checksum:    capi.ResourceChecksum{Value: "002d760bea1be268e27077412e11a320d0f164d3"},
+		SizeInBytes: 36,
+		Path:        "lib/app.rb",
+		Mode:        "644",
+	}}
+
+	matches, err := client.ResourceMatches().Create(context.Background(), &capi.ResourceMatchesRequest{Resources: files})
+	require.NoError(t, err)
+	assert.Equal(t, files, matches.Resources)
 }

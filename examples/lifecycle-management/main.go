@@ -259,22 +259,22 @@ func demonstrateResourceMatches(ctx context.Context, client capi.Client) {
 	// Create example resource list
 	resources := []capi.ResourceMatch{
 		{
-			Path: "app.js",
-			SHA1: "da39a3ee5e6b4b0d3255bfef95601890afd80709", // Empty file SHA1
-			Size: constants.MediumMemorySize,
-			Mode: "0644",
+			Path:        "app.js",
+			Checksum:    capi.ResourceChecksum{Value: "da39a3ee5e6b4b0d3255bfef95601890afd80709"}, // Empty file SHA1
+			SizeInBytes: constants.MediumMemorySize,
+			Mode:        "0644",
 		},
 		{
-			Path: "package.json",
-			SHA1: "356a192b7913b04c54574d18c28d46e6395428ab", // "1" SHA1
-			Size: constants.SmallMemorySize,
-			Mode: "0644",
+			Path:        "package.json",
+			Checksum:    capi.ResourceChecksum{Value: "356a192b7913b04c54574d18c28d46e6395428ab"}, // "1" SHA1
+			SizeInBytes: constants.SmallMemorySize,
+			Mode:        "0644",
 		},
 		{
-			Path: "server.js",
-			SHA1: "da4b9237bacccdf19c0760cab7aec4a8359010b0", // "hello" SHA1
-			Size: constants.LargeMemorySize,
-			Mode: "0644",
+			Path:        "server.js",
+			Checksum:    capi.ResourceChecksum{Value: "da4b9237bacccdf19c0760cab7aec4a8359010b0"}, // "hello" SHA1
+			SizeInBytes: constants.LargeMemorySize,
+			Mode:        "0644",
 		},
 	}
 
@@ -286,7 +286,7 @@ func demonstrateResourceMatches(ctx context.Context, client capi.Client) {
 
 	for _, resource := range resources {
 		log.Printf("     - %s (SHA1: %s, Size: %d bytes)\n",
-			resource.Path, resource.SHA1, resource.Size)
+			resource.Path, resource.Checksum.Value, resource.SizeInBytes)
 	}
 
 	// Create resource matches request
@@ -323,7 +323,7 @@ func demonstrateResourceMatches(ctx context.Context, client capi.Client) {
 			found := false
 
 			for _, match := range matches.Resources {
-				if resource.SHA1 == match.SHA1 {
+				if resource.Checksum.Value == match.Checksum.Value {
 					found = true
 
 					break
