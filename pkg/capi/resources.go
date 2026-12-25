@@ -847,6 +847,8 @@ type BuildCreateRequest struct {
 	StagingDiskInMB *int `json:"staging_disk_in_mb,omitempty" yaml:"staging_disk_in_mb,omitempty"`
 	// StagingLogRateLimitBytesPerSecond optionally limits staging log rate.
 	StagingLogRateLimitBytesPerSecond *int `json:"staging_log_rate_limit_bytes_per_second,omitempty" yaml:"staging_log_rate_limit_bytes_per_second,omitempty"`
+	// EnvironmentVariables are set while staging this build.
+	EnvironmentVariables map[string]any `json:"environment_variables,omitempty" yaml:"environment_variables,omitempty"`
 	// Metadata sets labels/annotations on the build.
 	Metadata *Metadata `json:"metadata,omitempty" yaml:"metadata,omitempty"`
 }

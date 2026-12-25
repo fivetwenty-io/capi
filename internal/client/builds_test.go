@@ -19,6 +19,8 @@ import (
 // testBuildGUID is the fixture GUID for build tests.
 const testBuildGUID = "test-build-guid"
 
+const buildsPath = "/v3/builds"
+
 //nolint:funlen // Test functions can be longer for comprehensive testing
 func TestBuildsClient_Create(t *testing.T) {
 	t.Parallel()
@@ -26,7 +28,7 @@ func TestBuildsClient_Create(t *testing.T) {
 	tests := []TestCreateOperation[capi.BuildCreateRequest, capi.Build]{
 		{
 			Name:         "create build",
-			ExpectedPath: "/v3/builds",
+			ExpectedPath: buildsPath,
 			StatusCode:   http.StatusCreated,
 			Request: &capi.BuildCreateRequest{
 				Package: &capi.BuildPackageRef{
@@ -90,7 +92,7 @@ func TestBuildsClient_Create(t *testing.T) {
 		},
 		{
 			Name:         "missing package",
-			ExpectedPath: "/v3/builds",
+			ExpectedPath: buildsPath,
 			StatusCode:   http.StatusUnprocessableEntity,
 			Request:      &capi.BuildCreateRequest{},
 			Response: map[string]any{
@@ -185,7 +187,7 @@ func TestBuildsClient_List(t *testing.T) {
 	t.Parallel()
 
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		assert.Equal(t, "/v3/builds", request.URL.Path)
+		assert.Equal(t, buildsPath, request.URL.Path)
 		assert.Equal(t, http.MethodGet, request.Method)
 
 		// Check query parameters if present
@@ -350,4 +352,22 @@ func TestBuildsClient_Update(t *testing.T) {
 		func(c *Client) func(context.Context, string, *capi.BuildUpdateRequest) (*capi.Build, error) {
 			return c.Builds().Update
 		})
+}
+
+func TestBuildsClient_CreateWithEnvironmentVariables(t *testing.T) {
+	t.Parallel()
+
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodPost,
+		uri:    buildsPath,
+		body:   `{"package":{"guid":"package-guid"},"environment_variables":{"BP_JVM_VERSION":"21"}}`,
+		status: http.StatusCreated,
+		reply:  `{"guid":"build-guid"}`,
+	})
+
+	_, err := client.Builds().Create(context.Background(), &capi.BuildCreateRequest{
+		Package:              &capi.BuildPackageRef{GUID: "package-guid"},
+		EnvironmentVariables: map[string]any{"BP_JVM_VERSION": "21"},
+	})
+	require.NoError(t, err)
 }
