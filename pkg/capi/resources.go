@@ -1537,19 +1537,23 @@ type ServiceInstanceShareRequest struct {
 	Data []Relationship `json:"data" yaml:"data"`
 }
 
-// ServiceInstanceUsageSummary represents usage summary for service instances.
-type ServiceInstanceUsageSummary struct {
-	UsageSummary ServiceInstanceUsageData `json:"usage_summary"   yaml:"usage_summary"`
-	Links        Links                    `json:"links,omitempty" yaml:"links,omitempty"`
+// ServiceInstanceSharedSpacesUsageSummary counts the apps bound to a service
+// instance in each space it is shared with.
+type ServiceInstanceSharedSpacesUsageSummary struct {
+	UsageSummary []SharedSpaceUsage `json:"usage_summary"   yaml:"usage_summary"`
+	Links        Links              `json:"links,omitempty" yaml:"links,omitempty"`
 }
 
-// ServiceInstanceUsageData represents usage data for service instances.
-type ServiceInstanceUsageData struct {
-	StartedInstances int `json:"started_instances" yaml:"started_instances"`
-	MemoryInMB       int `json:"memory_in_mb"      yaml:"memory_in_mb"`
+// SharedSpaceUsage is the number of apps in one space that are bound to a
+// shared service instance.
+type SharedSpaceUsage struct {
+	Space         RelationshipData `json:"space"           yaml:"space"`
+	BoundAppCount int              `json:"bound_app_count" yaml:"bound_app_count"`
 }
 
-// ServiceInstancePermissions represents permissions for a service instance.
+// ServiceInstancePermissions reports what the current user may do with a
+// service instance. Read means the user can view it, and Manage means the
+// user can change it.
 type ServiceInstancePermissions struct {
 	Read   bool `json:"read"   yaml:"read"`
 	Manage bool `json:"manage" yaml:"manage"`

@@ -267,6 +267,16 @@ type ServicePlansClient interface {
 }
 
 // ServiceInstancesClient defines operations for service instances.
+// ServiceInstanceSharingClient shares service instances with other spaces.
+type ServiceInstanceSharingClient interface {
+	ListSharedSpaces(ctx context.Context, guid string) (*ServiceInstanceSharedSpacesRelationships, error)
+	// GetSharedSpacesUsageSummary counts the apps bound to the instance in
+	// each space it is shared with.
+	GetSharedSpacesUsageSummary(ctx context.Context, guid string) (*ServiceInstanceSharedSpacesUsageSummary, error)
+	ShareWithSpaces(ctx context.Context, guid string, request *ServiceInstanceShareRequest) (*ServiceInstanceSharedSpacesRelationships, error)
+	UnshareFromSpace(ctx context.Context, guid string, spaceGUID string) error
+}
+
 type ServiceInstancesClient interface {
 	Create(ctx context.Context, request *ServiceInstanceCreateRequest) (any, error) // Returns *ServiceInstance for user-provided, *Job for managed
 	Get(ctx context.Context, guid string, opts ...ServiceInstanceGetOption) (*ServiceInstance, error)
@@ -280,10 +290,11 @@ type ServiceInstancesClient interface {
 	// Credentials for user-provided instances
 	GetCredentials(ctx context.Context, guid string) (*ServiceInstanceCredentials, error)
 
-	// Sharing operations
-	ListSharedSpaces(ctx context.Context, guid string) (*ServiceInstanceSharedSpacesRelationships, error)
-	ShareWithSpaces(ctx context.Context, guid string, request *ServiceInstanceShareRequest) (*ServiceInstanceSharedSpacesRelationships, error)
-	UnshareFromSpace(ctx context.Context, guid string, spaceGUID string) error
+	// GetPermissions reports what the current user may do with the instance.
+	// Service dashboards use it to authorize single sign-on users.
+	GetPermissions(ctx context.Context, guid string) (*ServiceInstancePermissions, error)
+
+	ServiceInstanceSharingClient
 }
 
 // ServiceCredentialBindingsClient provides operations for Service Credential Bindings (v3 name for service bindings).
@@ -359,6 +370,7 @@ type PackagesClient interface {
 	Create(ctx context.Context, request *PackageCreateRequest) (*Package, error)
 	Get(ctx context.Context, guid string) (*Package, error)
 	List(ctx context.Context, params *QueryParams, opts ...PackageListOption) (*ListResponse[Package], error)
+	ListForApp(ctx context.Context, appGUID string, params *QueryParams) (*ListResponse[Package], error)
 	Update(ctx context.Context, guid string, request *PackageUpdateRequest) (*Package, error)
 	// Delete issues DELETE /v3/packages/{guid}. CF v3 returns 202 Accepted with a
 	// Location header pointing at /v3/jobs/{jobGuid}. The returned Job has its GUID
@@ -368,6 +380,17 @@ type PackagesClient interface {
 	Upload(ctx context.Context, guid string, zipFile []byte) (*Package, error)
 	Download(ctx context.Context, guid string) ([]byte, error)
 	Copy(ctx context.Context, sourceGUID string, request *PackageCopyRequest) (*Package, error)
+}
+
+// AppProcessesClient addresses a process by its app and type, such as "web",
+// so callers don't have to look up the process GUID first.
+type AppProcessesClient interface {
+	ListForApp(ctx context.Context, appGUID string, params *QueryParams, opts ...ProcessListOption) (*ListResponse[Process], error)
+	GetForApp(ctx context.Context, appGUID string, processType string, opts ...ProcessGetOption) (*Process, error)
+	UpdateForApp(ctx context.Context, appGUID string, processType string, request *ProcessUpdateRequest) (*Process, error)
+	ScaleForApp(ctx context.Context, appGUID string, processType string, request *ProcessScaleRequest) (*Process, error)
+	GetStatsForApp(ctx context.Context, appGUID string, processType string) (*ProcessStats, error)
+	TerminateInstanceForApp(ctx context.Context, appGUID string, processType string, index int) error
 }
 
 type ProcessesClient interface {
@@ -381,6 +404,8 @@ type ProcessesClient interface {
 	GetStats(ctx context.Context, guid string) (*ProcessStats, error)
 	ListInstances(ctx context.Context, guid string) (*ListResponse[ProcessInstance], error)
 	TerminateInstance(ctx context.Context, guid string, index int) error
+
+	AppProcessesClient
 }
 
 type TasksClient interface {
@@ -490,6 +515,8 @@ type SidecarsClient interface {
 	Update(ctx context.Context, guid string, request *SidecarUpdateRequest) (*Sidecar, error)
 	Delete(ctx context.Context, guid string) error
 	ListForProcess(ctx context.Context, processGUID string, params *QueryParams) (*ListResponse[Sidecar], error)
+	CreateForApp(ctx context.Context, appGUID string, request *SidecarCreateRequest) (*Sidecar, error)
+	ListForApp(ctx context.Context, appGUID string, params *QueryParams) (*ListResponse[Sidecar], error)
 }
 
 // RevisionsClient defines operations for revisions.

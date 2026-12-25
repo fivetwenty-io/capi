@@ -253,3 +253,43 @@ func (c *ServiceInstancesClient) UnshareFromSpace(ctx context.Context, guid stri
 
 	return nil
 }
+
+// GetSharedSpacesUsageSummary retrieves the number of apps bound to a service
+// instance in each space it is shared with.
+func (c *ServiceInstancesClient) GetSharedSpacesUsageSummary(ctx context.Context, guid string) (*capi.ServiceInstanceSharedSpacesUsageSummary, error) {
+	path := fmt.Sprintf("/v3/service_instances/%s/relationships/shared_spaces/usage_summary", guid)
+
+	resp, err := c.httpClient.Get(ctx, path, nil)
+	if err != nil {
+		return nil, fmt.Errorf("getting shared spaces usage summary for service instance: %w", err)
+	}
+
+	var summary capi.ServiceInstanceSharedSpacesUsageSummary
+
+	err = json.Unmarshal(resp.Body, &summary)
+	if err != nil {
+		return nil, fmt.Errorf("parsing shared spaces usage summary response: %w", err)
+	}
+
+	return &summary, nil
+}
+
+// GetPermissions retrieves the current user's permissions for a service
+// instance.
+func (c *ServiceInstancesClient) GetPermissions(ctx context.Context, guid string) (*capi.ServiceInstancePermissions, error) {
+	path := fmt.Sprintf("/v3/service_instances/%s/permissions", guid)
+
+	resp, err := c.httpClient.Get(ctx, path, nil)
+	if err != nil {
+		return nil, fmt.Errorf("getting service instance permissions: %w", err)
+	}
+
+	var permissions capi.ServiceInstancePermissions
+
+	err = json.Unmarshal(resp.Body, &permissions)
+	if err != nil {
+		return nil, fmt.Errorf("parsing service instance permissions response: %w", err)
+	}
+
+	return &permissions, nil
+}

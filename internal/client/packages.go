@@ -90,6 +90,30 @@ func (c *PackagesClient) List(ctx context.Context, params *capi.QueryParams, opt
 	return &result, nil
 }
 
+// ListForApp retrieves the packages of an app.
+func (c *PackagesClient) ListForApp(ctx context.Context, appGUID string, params *capi.QueryParams) (*capi.ListResponse[capi.Package], error) {
+	path := fmt.Sprintf("/v3/apps/%s/packages", appGUID)
+
+	var query url.Values
+	if params != nil {
+		query = params.ToValues()
+	}
+
+	resp, err := c.httpClient.Get(ctx, path, query)
+	if err != nil {
+		return nil, fmt.Errorf("listing packages for app: %w", err)
+	}
+
+	var result capi.ListResponse[capi.Package]
+
+	err = json.Unmarshal(resp.Body, &result)
+	if err != nil {
+		return nil, fmt.Errorf("parsing packages list response: %w", err)
+	}
+
+	return &result, nil
+}
+
 // Update updates a package's metadata.
 func (c *PackagesClient) Update(ctx context.Context, guid string, request *capi.PackageUpdateRequest) (*capi.Package, error) {
 	path := "/v3/packages/" + guid
