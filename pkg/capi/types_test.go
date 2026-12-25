@@ -575,11 +575,11 @@ func TestRouteReservation_OmitemptyMatchingRoute(t *testing.T) {
 	assert.NotContains(t, string(data), `"matching_route"`)
 }
 
-// TestSpaceQuota_OmitemptyAppsServicesRoutes verifies nil Apps/Services/Routes are omitted (O-9).
-func TestSpaceQuota_OmitemptyAppsServicesRoutes(t *testing.T) {
+// TestSpaceQuotaV3_OmitemptyAppsServicesRoutes verifies nil Apps/Services/Routes are omitted (O-9).
+func TestSpaceQuotaV3_OmitemptyAppsServicesRoutes(t *testing.T) {
 	t.Parallel()
 
-	spaceQuota := capi.SpaceQuota{
+	spaceQuota := capi.SpaceQuotaV3{
 		Resource: capi.Resource{GUID: "sq-guid"},
 		Name:     testPlanName,
 		// Apps, Services, Routes are nil.
@@ -594,11 +594,11 @@ func TestSpaceQuota_OmitemptyAppsServicesRoutes(t *testing.T) {
 	assert.NotContains(t, s, `"routes"`)
 }
 
-// TestAppsQuota_OmitemptyIntFields verifies nil *int fields in AppsQuota are omitted (O-10).
+// TestSpaceQuotaApps_OmitemptyIntFields verifies nil *int fields in SpaceQuotaApps are omitted (O-10).
 func TestAppsQuota_OmitemptyIntFields(t *testing.T) {
 	t.Parallel()
 
-	appsQuota := capi.AppsQuota{
+	appsQuota := capi.SpaceQuotaApps{
 		// All nil — nothing should appear.
 	}
 
@@ -620,11 +620,11 @@ func TestAppsQuota_OmitemptyIntFields(t *testing.T) {
 	assert.Contains(t, string(data), `"total_memory_in_mb":2048`)
 }
 
-// TestServicesQuota_OmitemptyFields verifies nil *int/*bool fields in ServicesQuota are omitted (O-10).
+// TestSpaceQuotaServices_OmitemptyFields verifies nil *int/*bool fields in SpaceQuotaServices are omitted (O-10).
 func TestServicesQuota_OmitemptyFields(t *testing.T) {
 	t.Parallel()
 
-	servicesQuota := capi.ServicesQuota{}
+	servicesQuota := capi.SpaceQuotaServices{}
 	data, err := json.Marshal(servicesQuota)
 	require.NoError(t, err)
 
@@ -642,11 +642,11 @@ func TestServicesQuota_OmitemptyFields(t *testing.T) {
 	assert.Contains(t, string(data), `"paid_services_allowed":true`)
 }
 
-// TestRoutesQuota_OmitemptyFields verifies nil *int fields in RoutesQuota are omitted (O-10).
+// TestSpaceQuotaRoutes_OmitemptyFields verifies nil *int fields in SpaceQuotaRoutes are omitted (O-10).
 func TestRoutesQuota_OmitemptyFields(t *testing.T) {
 	t.Parallel()
 
-	routesQuota := capi.RoutesQuota{}
+	routesQuota := capi.SpaceQuotaRoutes{}
 	data, err := json.Marshal(routesQuota)
 	require.NoError(t, err)
 

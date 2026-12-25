@@ -140,8 +140,11 @@ type SpaceRelationshipClient interface {
 
 // SpaceQuotaClient provides space quota operations.
 type SpaceQuotaClient interface {
-	GetQuota(ctx context.Context, guid string) (*SpaceQuota, error)
+	// GetQuota returns an error matching ErrNotFound when the space has no
+	// quota.
+	GetQuota(ctx context.Context, guid string) (*SpaceQuotaV3, error)
 	ApplyQuota(ctx context.Context, guid string, quotaGUID string) (*Relationship, error)
+	// RemoveQuota does nothing when the space has no quota.
 	RemoveQuota(ctx context.Context, guid string) error
 }
 

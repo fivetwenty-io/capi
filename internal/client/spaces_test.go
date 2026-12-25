@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -367,81 +368,124 @@ func TestSpacesClient_UpdateFeature(t *testing.T) {
 	assert.False(t, feature.Enabled)
 }
 
+// newCallSequenceClient returns a client whose server accepts exactly the
+// given calls, in order.
+func newCallSequenceClient(t *testing.T, calls ...expectedCall) capi.Client {
+	t.Helper()
+
+	var served atomic.Int32
+
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		index := int(served.Add(1)) - 1
+		if !assert.Less(t, index, len(calls), "unexpected request %s %s", request.Method, request.URL) {
+			writer.WriteHeader(http.StatusInternalServerError)
+
+			return
+		}
+
+		want := calls[index]
+		assert.Equal(t, want.method, request.Method)
+		assert.Equal(t, want.uri, request.URL.RequestURI())
+
+		body, err := io.ReadAll(request.Body)
+		assert.NoError(t, err)
+
+		if want.body == "" {
+			assert.Empty(t, body)
+		} else {
+			assert.JSONEq(t, want.body, string(body))
+		}
+
+		writer.Header().Set("Content-Type", "application/json")
+		writer.WriteHeader(want.status)
+
+		_, err = writer.Write([]byte(want.reply))
+		assert.NoError(t, err)
+	}))
+
+	t.Cleanup(func() {
+		server.Close()
+		assert.Equal(t, len(calls), int(served.Load()), "number of requests")
+	})
+
+	client, err := New(context.Background(), &capi.Config{APIEndpoint: server.URL})
+	require.NoError(t, err)
+
+	return client
+}
+
+func spaceWithQuotaCall(quota string) expectedCall {
+	return expectedCall{
+		method: http.MethodGet,
+		uri:    "/v3/spaces/space-guid",
+		status: http.StatusOK,
+		reply:  `{"guid":"space-guid","relationships":{"organization":{"data":{"guid":"org-guid"}},"quota":{"data":` + quota + `}}}`,
+	}
+}
+
 func TestSpacesClient_GetQuota(t *testing.T) {
 	t.Parallel()
 
-	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		assert.Equal(t, "/v3/spaces/space-guid/quota", request.URL.Path)
-		assert.Equal(t, "GET", request.Method)
+	client := newCallSequenceClient(t, spaceWithQuotaCall(`{"guid":"quota-guid"}`), expectedCall{
+		method: http.MethodGet,
+		uri:    "/v3/space_quotas/quota-guid",
+		status: http.StatusOK,
+		reply:  `{"guid":"quota-guid","name":"test-quota","apps":{"total_memory_in_mb":1024}}`,
+	})
 
-		totalMem := 1024
-		totalInstances := 10
-		quota := capi.SpaceQuota{
-			Resource: capi.Resource{GUID: testQuotaGUID},
-			Name:     "test-quota",
-			Apps: &capi.AppsQuota{
-				TotalMemoryInMB: &totalMem,
-				TotalInstances:  &totalInstances,
-			},
-		}
-
-		assert.NoError(t, json.NewEncoder(writer).Encode(quota))
-	}))
-	defer server.Close()
-
-	c, err := New(context.Background(), &capi.Config{APIEndpoint: server.URL})
-	require.NoError(t, err)
-
-	quota, err := c.Spaces().GetQuota(context.Background(), testSpaceGUID)
+	quota, err := client.Spaces().GetQuota(context.Background(), testSpaceGUID)
 	require.NoError(t, err)
 	assert.Equal(t, testQuotaGUID, quota.GUID)
 	assert.Equal(t, "test-quota", quota.Name)
+	require.NotNil(t, quota.Apps)
 	assert.Equal(t, 1024, *quota.Apps.TotalMemoryInMB)
+}
+
+func TestSpacesClient_GetQuota_None(t *testing.T) {
+	t.Parallel()
+
+	client := newCallSequenceClient(t, spaceWithQuotaCall(`null`))
+
+	quota, err := client.Spaces().GetQuota(context.Background(), testSpaceGUID)
+	require.ErrorIs(t, err, capi.ErrNotFound)
+	assert.Nil(t, quota)
 }
 
 func TestSpacesClient_ApplyQuota(t *testing.T) {
 	t.Parallel()
 
-	tests := []TestRelationshipOperation{
-		{
-			Name:         "apply quota",
-			ResourceGUID: testSpaceGUID,
-			TargetGUID:   testQuotaGUID,
-			ExpectedPath: "/v3/spaces/space-guid/relationships/quota",
-			RelationshipFunc: func(c *Client) func(context.Context, string, string) (*capi.Relationship, error) {
-				return c.Spaces().ApplyQuota
-			},
-		},
-	}
+	client := newCallSequenceClient(t, expectedCall{
+		method: http.MethodPost,
+		uri:    "/v3/space_quotas/quota-guid/relationships/spaces",
+		body:   `{"data":[{"guid":"space-guid"}]}`,
+		status: http.StatusOK,
+		reply:  `{"data":[{"guid":"other-space"},{"guid":"space-guid"}],"links":{}}`,
+	})
 
-	RunRelationshipTests(t, tests)
+	relationship, err := client.Spaces().ApplyQuota(context.Background(), testSpaceGUID, testQuotaGUID)
+	require.NoError(t, err)
+	require.NotNil(t, relationship.Data)
+	assert.Equal(t, testQuotaGUID, relationship.Data.GUID)
 }
 
 func TestSpacesClient_RemoveQuota(t *testing.T) {
 	t.Parallel()
 
-	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		assert.Equal(t, "/v3/spaces/space-guid/relationships/quota", request.URL.Path)
-		assert.Equal(t, "PATCH", request.Method)
+	client := newCallSequenceClient(t, spaceWithQuotaCall(`{"guid":"quota-guid"}`), expectedCall{
+		method: http.MethodDelete,
+		uri:    "/v3/space_quotas/quota-guid/relationships/spaces/space-guid",
+		status: http.StatusNoContent,
+	})
 
-		var req capi.Relationship
+	require.NoError(t, client.Spaces().RemoveQuota(context.Background(), testSpaceGUID))
+}
 
-		_ = json.NewDecoder(request.Body).Decode(&req)
-		assert.Nil(t, req.Data)
+func TestSpacesClient_RemoveQuota_None(t *testing.T) {
+	t.Parallel()
 
-		relationship := capi.Relationship{
-			Data: nil,
-		}
+	client := newCallSequenceClient(t, spaceWithQuotaCall(`null`))
 
-		assert.NoError(t, json.NewEncoder(writer).Encode(relationship))
-	}))
-	defer server.Close()
-
-	c, err := New(context.Background(), &capi.Config{APIEndpoint: server.URL})
-	require.NoError(t, err)
-
-	err = c.Spaces().RemoveQuota(context.Background(), testSpaceGUID)
-	require.NoError(t, err)
+	require.NoError(t, client.Spaces().RemoveQuota(context.Background(), testSpaceGUID))
 }
 
 func TestSpacesClient_GetWithInclude(t *testing.T) {

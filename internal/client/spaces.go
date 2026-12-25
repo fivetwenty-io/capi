@@ -326,58 +326,51 @@ func (c *SpacesClient) UpdateFeature(ctx context.Context, guid string, feature s
 	return &spaceFeature, nil
 }
 
-// GetQuota implements capi.SpacesClient.GetQuota.
-func (c *SpacesClient) GetQuota(ctx context.Context, guid string) (*capi.SpaceQuota, error) {
-	path := fmt.Sprintf("/v3/spaces/%s/quota", guid)
-
-	resp, err := c.httpClient.Get(ctx, path, nil)
+// GetQuota implements capi.SpacesClient.GetQuota. It returns an error that
+// matches capi.ErrNotFound when the space has no quota.
+func (c *SpacesClient) GetQuota(ctx context.Context, guid string) (*capi.SpaceQuotaV3, error) {
+	quotaGUID, err := c.quotaGUID(ctx, guid)
 	if err != nil {
 		return nil, fmt.Errorf("getting space quota: %w", err)
 	}
 
-	var quota capi.SpaceQuota
-
-	err = json.Unmarshal(resp.Body, &quota)
-	if err != nil {
-		return nil, fmt.Errorf("parsing space quota response: %w", err)
+	if quotaGUID == "" {
+		return nil, fmt.Errorf("getting space quota: space %s has no quota: %w", guid, capi.ErrNotFound)
 	}
 
-	return &quota, nil
+	quota, err := NewSpaceQuotasClient(c.httpClient).Get(ctx, quotaGUID)
+	if err != nil {
+		return nil, fmt.Errorf("getting space quota: %w", err)
+	}
+
+	return quota, nil
 }
 
 // ApplyQuota implements capi.SpacesClient.ApplyQuota.
 func (c *SpacesClient) ApplyQuota(ctx context.Context, guid string, quotaGUID string) (*capi.Relationship, error) {
-	path := fmt.Sprintf("/v3/spaces/%s/relationships/quota", guid)
-
-	body := capi.Relationship{
-		Data: &capi.RelationshipData{GUID: quotaGUID},
-	}
-
-	resp, err := c.httpClient.Patch(ctx, path, body)
+	_, err := NewSpaceQuotasClient(c.httpClient).ApplyToSpaces(ctx, quotaGUID, []string{guid})
 	if err != nil {
 		return nil, fmt.Errorf("applying space quota: %w", err)
 	}
 
-	var relationship capi.Relationship
-
-	err = json.Unmarshal(resp.Body, &relationship)
-	if err != nil {
-		return nil, fmt.Errorf("parsing relationship response: %w", err)
-	}
-
-	return &relationship, nil
+	// The API answers with every space of the quota, so the relationship of
+	// this space is built from the quota that was just applied.
+	return &capi.Relationship{Data: &capi.RelationshipData{GUID: quotaGUID}}, nil
 }
 
-// RemoveQuota implements capi.SpacesClient.RemoveQuota.
+// RemoveQuota implements capi.SpacesClient.RemoveQuota. It does nothing when
+// the space has no quota.
 func (c *SpacesClient) RemoveQuota(ctx context.Context, guid string) error {
-	path := fmt.Sprintf("/v3/spaces/%s/relationships/quota", guid)
-
-	// Setting data to nil removes the quota
-	body := capi.Relationship{
-		Data: nil,
+	quotaGUID, err := c.quotaGUID(ctx, guid)
+	if err != nil {
+		return fmt.Errorf("removing space quota: %w", err)
 	}
 
-	_, err := c.httpClient.Patch(ctx, path, body)
+	if quotaGUID == "" {
+		return nil
+	}
+
+	err = NewSpaceQuotasClient(c.httpClient).RemoveFromSpace(ctx, quotaGUID, guid)
 	if err != nil {
 		return fmt.Errorf("removing space quota: %w", err)
 	}
@@ -516,4 +509,20 @@ func (c *SpacesClient) DeleteUnmappedRoutes(ctx context.Context, guid string) (*
 
 	// Async: job in body or Location header.
 	return jobFromAsyncResponse(resp, "deleting unmapped routes")
+}
+
+// quotaGUID returns the GUID of the quota applied to a space, or "" when the
+// space has none.
+func (c *SpacesClient) quotaGUID(ctx context.Context, guid string) (string, error) {
+	space, err := c.Get(ctx, guid)
+	if err != nil {
+		return "", err
+	}
+
+	quota := space.Relationships.Quota
+	if quota == nil || quota.Data == nil {
+		return "", nil
+	}
+
+	return quota.Data.GUID, nil
 }
