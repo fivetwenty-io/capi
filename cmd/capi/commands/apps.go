@@ -28,9 +28,8 @@ const (
 	scaleRangeArgs    = 2
 	sshRangeArgs      = 2
 
-	// Log and event limits.
-	defaultLogLines  = 50
-	defaultMaxEvents = 50
+	// Log limits.
+	defaultLogLines = 50
 
 	// CPU and memory conversion.
 	cpuPercentMultiplier = 100
@@ -2245,144 +2244,6 @@ func formatUptime(uptimeSeconds *int) string {
 	uptime := time.Duration(*uptimeSeconds) * time.Second
 
 	return uptime.String()
-}
-
-func newAppsEventsCommand() *cobra.Command {
-	var maxEvents int
-
-	cmd := &cobra.Command{
-		Use:   "events APP_NAME_OR_GUID",
-		Short: "Show application events",
-		Long:  "Display recent events for a Cloud Foundry application",
-		Args:  cobra.ExactArgs(1),
-		RunE:  runAppsEvents,
-	}
-
-	cmd.Flags().IntVarP(&maxEvents, "max", "m", defaultMaxEvents, "Maximum number of events to show")
-
-	return cmd
-}
-
-type appEvent struct {
-	Type        string `json:"type"        yaml:"type"`
-	Time        string `json:"time"        yaml:"time"`
-	Actor       string `json:"actor"       yaml:"actor"`
-	Description string `json:"description" yaml:"description"`
-	AppGUID     string `json:"app_guid"    yaml:"app_guid"`
-	AppName     string `json:"app_name"    yaml:"app_name"`
-}
-
-func runAppsEvents(cmd *cobra.Command, args []string) error {
-	nameOrGUID := args[0]
-
-	client, err := CreateClientWithAPI(cmd.Flag("api").Value.String())
-	if err != nil {
-		return err
-	}
-
-	ctx := context.Background()
-
-	appGUID, appName, err := resolveApp(ctx, client, nameOrGUID)
-	if err != nil {
-		return err
-	}
-
-	maxEvents, _ := cmd.Flags().GetInt("max")
-	events := generateSimulatedEvents(appGUID, appName, maxEvents)
-
-	return outputAppEvents(events, appName)
-}
-
-func generateSimulatedEvents(appGUID, appName string, maxEvents int) []appEvent {
-	events := []appEvent{
-		{
-			Type:        "app.start",
-			Time:        time.Now().Add(-time.Hour).Format(time.RFC3339),
-			Actor:       "user@example.com",
-			Description: "Application started",
-			AppGUID:     appGUID,
-			AppName:     appName,
-		},
-		{
-			Type:        "app.scale",
-			Time:        time.Now().Add(-30 * time.Minute).Format(time.RFC3339),
-			Actor:       "user@example.com",
-			Description: "Application scaled to 2 instances",
-			AppGUID:     appGUID,
-			AppName:     appName,
-		},
-		{
-			Type:        "app.restart",
-			Time:        time.Now().Add(-10 * time.Minute).Format(time.RFC3339),
-			Actor:       "system",
-			Description: "Application restarted",
-			AppGUID:     appGUID,
-			AppName:     appName,
-		},
-	}
-
-	if maxEvents > 0 && maxEvents < len(events) {
-		events = events[:maxEvents]
-	}
-
-	return events
-}
-
-func outputAppEvents(events []appEvent, appName string) error {
-	output := viper.GetString("output")
-	switch output {
-	case OutputFormatJSON:
-		encoder := json.NewEncoder(os.Stdout)
-		encoder.SetIndent("", "  ")
-
-		err := encoder.Encode(events)
-		if err != nil {
-			return fmt.Errorf("failed to encode events as JSON: %w", err)
-		}
-
-		return nil
-	case OutputFormatYAML:
-		encoder := yaml.NewEncoder(os.Stdout)
-
-		err := encoder.Encode(events)
-		if err != nil {
-			return fmt.Errorf("failed to encode events as YAML: %w", err)
-		}
-
-		return nil
-	default:
-		return outputEventsTable(events, appName)
-	}
-}
-
-func outputEventsTable(events []appEvent, appName string) error {
-	if len(events) == 0 {
-		_, _ = fmt.Fprintf(os.Stdout, "No events found for application '%s'\n", appName)
-
-		return nil
-	}
-
-	table := tablewriter.NewWriter(os.Stdout)
-	table.Header("Type", "Time", "Actor", "Description")
-
-	for _, event := range events {
-		eventTime, err := time.Parse(time.RFC3339, event.Time)
-		if err == nil {
-			event.Time = eventTime.Format(TimeFormatDisplay)
-		}
-
-		_ = table.Append(event.Type, event.Time, event.Actor, event.Description)
-	}
-
-	_, _ = fmt.Fprintf(os.Stdout, "Recent events for application '%s':\n\n", appName)
-
-	_ = table.Render()
-
-	_, _ = os.Stdout.WriteString("\nNote: Events shown are simulated examples.\n")
-	_, _ = os.Stdout.WriteString("Real implementation would query Cloud Foundry audit events API.\n")
-	_, _ = fmt.Fprintf(os.Stdout, "Consider using 'cf events %s' from the CF CLI for actual events.\n", appName)
-
-	return nil
 }
 
 func newAppsHealthCheckCommand() *cobra.Command {
