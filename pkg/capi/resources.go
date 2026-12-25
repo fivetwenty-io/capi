@@ -1,6 +1,10 @@
 package capi
 
-import "time"
+import (
+	"encoding/json"
+	"fmt"
+	"time"
+)
 
 // App represents a Cloud Foundry application.
 type App struct {
@@ -949,7 +953,8 @@ type DeploymentDropletRef struct {
 	GUID string `json:"guid" yaml:"guid"`
 }
 
-// DeploymentRevisionRef represents a revision reference in a deployment.
+// DeploymentRevisionRef represents a revision reference in a deployment. A
+// create request sends only the GUID; the API fills in the Version.
 type DeploymentRevisionRef struct {
 	GUID    string `json:"guid"    yaml:"guid"`
 	Version int    `json:"version" yaml:"version"`
@@ -980,6 +985,33 @@ type DeploymentCreateRequest struct {
 	Relationships DeploymentRelationships `json:"relationships" yaml:"relationships"`
 	// Metadata sets labels/annotations on the deployment.
 	Metadata *Metadata `json:"metadata,omitempty" yaml:"metadata,omitempty"`
+}
+
+// MarshalJSON implements json.Marshaler. The API takes only the GUID of a
+// revision, so a Version copied from a response is left out.
+func (r DeploymentCreateRequest) MarshalJSON() ([]byte, error) {
+	type plain DeploymentCreateRequest
+
+	type revisionSource struct {
+		GUID string `json:"guid"`
+	}
+
+	body := struct {
+		plain
+
+		Revision *revisionSource `json:"revision,omitempty"`
+	}{plain: plain(r)}
+
+	if r.Revision != nil {
+		body.Revision = &revisionSource{GUID: r.Revision.GUID}
+	}
+
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("encoding deployment create request: %w", err)
+	}
+
+	return data, nil
 }
 
 // DeploymentUpdateRequest represents a request to update a deployment.

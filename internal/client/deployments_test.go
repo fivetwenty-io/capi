@@ -488,3 +488,22 @@ func TestDeployment_HasNoStateKey(t *testing.T) {
 	require.NoError(t, json.Unmarshal(encoded, &keys))
 	assert.NotContains(t, keys, "state")
 }
+
+func TestDeploymentsClient_CreateFromRevisionSendsGUIDOnly(t *testing.T) {
+	t.Parallel()
+
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodPost,
+		uri:    testDeploymentsPath,
+		body:   `{"revision":{"guid":"revision-guid"},"relationships":{"app":{"data":{"guid":"app-guid"}}}}`,
+		status: http.StatusCreated,
+		reply:  `{"guid":"deployment-guid","revision":{"guid":"revision-guid","version":42}}`,
+	})
+
+	deployment, err := client.Deployments().Create(context.Background(), &capi.DeploymentCreateRequest{
+		Revision:      &capi.DeploymentRevisionRef{GUID: "revision-guid", Version: 42},
+		Relationships: capi.DeploymentRelationships{App: &capi.Relationship{Data: &capi.RelationshipData{GUID: "app-guid"}}},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, 42, deployment.Revision.Version)
+}
