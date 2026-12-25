@@ -533,3 +533,24 @@ func TestApp_HasNoEnvironmentVariablesKey(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotContains(t, string(encoded), "environment_variables")
 }
+
+func TestAppsClient_CurrentDropletRelationship(t *testing.T) {
+	t.Parallel()
+
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodPost,
+		uri:    "/v3/apps",
+		body:   `{"name":"my-app","relationships":{"space":{"data":{"guid":"space-guid"}}}}`,
+		status: http.StatusCreated,
+		reply: `{"guid":"app-guid","relationships":{"space":{"data":{"guid":"space-guid"}},` +
+			`"current_droplet":{"data":{"guid":"droplet-guid"}}}}`,
+	})
+
+	app, err := client.Apps().Create(context.Background(), &capi.AppCreateRequest{
+		Name:          "my-app",
+		Relationships: capi.AppRelationships{Space: capi.Relationship{Data: &capi.RelationshipData{GUID: "space-guid"}}},
+	})
+	require.NoError(t, err)
+	require.NotNil(t, app.Relationships.CurrentDroplet)
+	assert.Equal(t, "droplet-guid", app.Relationships.CurrentDroplet.Data.GUID)
+}

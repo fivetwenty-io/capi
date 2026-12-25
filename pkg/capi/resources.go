@@ -48,6 +48,10 @@ type AppUpdateRequest struct {
 // AppRelationships represents app relationships.
 type AppRelationships struct {
 	Space Relationship `json:"space" yaml:"space"`
+	// CurrentDroplet is the droplet the app runs. The API fills it in; leave
+	// it nil in a create request. Its data GUID is empty when the app has no
+	// droplet.
+	CurrentDroplet *Relationship `json:"current_droplet,omitempty" yaml:"current_droplet,omitempty"`
 }
 
 // Lifecycle represents app lifecycle configuration.
