@@ -859,6 +859,11 @@ type BuildUpdateRequest struct {
 	Metadata *Metadata `json:"metadata,omitempty" yaml:"metadata,omitempty"`
 	// State may be set to cancel builds in certain states.
 	State *string `json:"state,omitempty" yaml:"state,omitempty"`
+	// Error describes why staging failed.
+	Error *string `json:"error,omitempty" yaml:"error,omitempty"`
+	// Lifecycle reports the staging result; the API requires it with the
+	// "STAGED" state.
+	Lifecycle *Lifecycle `json:"lifecycle,omitempty" yaml:"lifecycle,omitempty"`
 }
 
 // Buildpack represents a Cloud Foundry buildpack.

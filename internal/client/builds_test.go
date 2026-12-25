@@ -371,3 +371,24 @@ func TestBuildsClient_CreateWithEnvironmentVariables(t *testing.T) {
 	})
 	require.NoError(t, err)
 }
+
+func TestBuildsClient_UpdateStagingResult(t *testing.T) {
+	t.Parallel()
+
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodPatch,
+		uri:    "/v3/builds/build-guid",
+		body:   `{"state":"FAILED","error":"out of disk","lifecycle":{"type":"docker","data":{}}}`,
+		status: http.StatusOK,
+		reply:  `{"guid":"build-guid","state":"FAILED"}`,
+	})
+
+	state, message := "FAILED", "out of disk"
+
+	_, err := client.Builds().Update(context.Background(), "build-guid", &capi.BuildUpdateRequest{
+		State:     &state,
+		Error:     &message,
+		Lifecycle: &capi.Lifecycle{Type: "docker"},
+	})
+	require.NoError(t, err)
+}
