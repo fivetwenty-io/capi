@@ -1538,14 +1538,14 @@ type ServiceInstanceCredentials struct {
 
 // ServiceInstanceSharedSpacesRelationships represents shared spaces relationships.
 type ServiceInstanceSharedSpacesRelationships struct {
-	Data  []Relationship `json:"data"            yaml:"data"`
-	Links Links          `json:"links,omitempty" yaml:"links,omitempty"`
+	Data  []RelationshipData `json:"data"            yaml:"data"`
+	Links Links              `json:"links,omitempty" yaml:"links,omitempty"`
 }
 
 // ServiceInstanceShareRequest represents a request to share a service instance.
 type ServiceInstanceShareRequest struct {
-	// Data contains target Space relationships to share with.
-	Data []Relationship `json:"data" yaml:"data"`
+	// Data names the spaces to share with.
+	Data []RelationshipData `json:"data" yaml:"data"`
 }
 
 // ServiceInstanceSharedSpacesUsageSummary counts the apps bound to a service

@@ -516,77 +516,33 @@ func TestServiceInstancesClient_GetCredentials(t *testing.T) {
 func TestServiceInstancesClient_ListSharedSpaces(t *testing.T) {
 	t.Parallel()
 
-	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		assert.Equal(t, "/v3/service_instances/instance-guid/relationships/shared_spaces", request.URL.Path)
-		assert.Equal(t, "GET", request.Method)
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodGet,
+		uri:    "/v3/service_instances/instance-guid/relationships/shared_spaces",
+		status: http.StatusOK,
+		reply:  `{"data":[{"guid":"space-1"},{"guid":"space-2"}],"links":{"self":{"href":"https://api.example.org/self"}}}`,
+	})
 
-		relationships := capi.ServiceInstanceSharedSpacesRelationships{
-			Data: []capi.Relationship{
-				{Data: &capi.RelationshipData{GUID: testSpaceGUID1}},
-				{Data: &capi.RelationshipData{GUID: testSpaceGUID2}},
-			},
-			Links: capi.Links{
-				testSelfKey: capi.Link{
-					Href: "/v3/service_instances/instance-guid/relationships/shared_spaces",
-				},
-			},
-		}
-
-		writer.Header().Set("Content-Type", "application/json")
-		assert.NoError(t, json.NewEncoder(writer).Encode(relationships))
-	}))
-	defer server.Close()
-
-	httpClient := internalhttp.NewClient(server.URL, nil)
-	serviceInstances := NewServiceInstancesClient(httpClient)
-
-	sharedSpaces, err := serviceInstances.ListSharedSpaces(context.Background(), testInstanceGUID)
+	sharedSpaces, err := client.ServiceInstances().ListSharedSpaces(context.Background(), testInstanceGUID)
 	require.NoError(t, err)
-	assert.NotNil(t, sharedSpaces)
-	assert.Len(t, sharedSpaces.Data, 2)
-	assert.Equal(t, testSpaceGUID1, sharedSpaces.Data[0].Data.GUID)
-	assert.Equal(t, testSpaceGUID2, sharedSpaces.Data[1].Data.GUID)
+	assert.Equal(t, []capi.RelationshipData{{GUID: testSpaceName1}, {GUID: testSpaceName2}}, sharedSpaces.Data)
 }
 
 func TestServiceInstancesClient_ShareWithSpaces(t *testing.T) {
 	t.Parallel()
 
-	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		assert.Equal(t, "/v3/service_instances/instance-guid/relationships/shared_spaces", request.URL.Path)
-		assert.Equal(t, http.MethodPost, request.Method)
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodPost,
+		uri:    "/v3/service_instances/instance-guid/relationships/shared_spaces",
+		body:   `{"data":[{"guid":"space-2"},{"guid":"space-3"}]}`,
+		status: http.StatusOK,
+		reply:  `{"data":[{"guid":"space-1"},{"guid":"space-2"},{"guid":"space-3"}]}`,
+	})
 
-		var requestBody capi.ServiceInstanceShareRequest
-
-		err := json.NewDecoder(request.Body).Decode(&requestBody)
-		assert.NoError(t, err)
-		assert.Len(t, requestBody.Data, 2)
-
-		relationships := capi.ServiceInstanceSharedSpacesRelationships{
-			Data: []capi.Relationship{
-				{Data: &capi.RelationshipData{GUID: testSpaceGUID1}},
-				{Data: &capi.RelationshipData{GUID: testSpaceGUID2}},
-				{Data: &capi.RelationshipData{GUID: "space-guid-3"}},
-			},
-		}
-
-		writer.Header().Set("Content-Type", "application/json")
-		assert.NoError(t, json.NewEncoder(writer).Encode(relationships))
-	}))
-	defer server.Close()
-
-	httpClient := internalhttp.NewClient(server.URL, nil)
-	serviceInstances := NewServiceInstancesClient(httpClient)
-
-	request := &capi.ServiceInstanceShareRequest{
-		Data: []capi.Relationship{
-			{Data: &capi.RelationshipData{GUID: testSpaceGUID2}},
-			{Data: &capi.RelationshipData{GUID: "space-guid-3"}},
-		},
-	}
-
-	sharedSpaces, err := serviceInstances.ShareWithSpaces(context.Background(), testInstanceGUID, request)
+	sharedSpaces, err := client.ServiceInstances().ShareWithSpaces(context.Background(), testInstanceGUID, &capi.ServiceInstanceShareRequest{
+		Data: []capi.RelationshipData{{GUID: testSpaceName2}, {GUID: "space-3"}},
+	})
 	require.NoError(t, err)
-	assert.NotNil(t, sharedSpaces)
 	assert.Len(t, sharedSpaces.Data, 3)
 }
 

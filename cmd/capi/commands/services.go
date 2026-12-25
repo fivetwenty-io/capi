@@ -1357,8 +1357,8 @@ func findServiceInstanceByNameOrGUID(ctx context.Context, client capi.Client, na
 }
 
 // resolveSpacesToShareWith resolves space names to relationships.
-func resolveSpacesToShareWith(ctx context.Context, client capi.Client, spaceNames []string) ([]capi.Relationship, error) {
-	spaceRelationships := make([]capi.Relationship, 0, len(spaceNames))
+func resolveSpacesToShareWith(ctx context.Context, client capi.Client, spaceNames []string) ([]capi.RelationshipData, error) {
+	spaceRelationships := make([]capi.RelationshipData, 0, len(spaceNames))
 
 	for _, spaceName := range spaceNames {
 		params := capi.NewQueryParams()
@@ -1378,9 +1378,7 @@ func resolveSpacesToShareWith(ctx context.Context, client capi.Client, spaceName
 			return nil, fmt.Errorf("space '%s': %w", spaceName, ErrSpaceNotFound)
 		}
 
-		spaceRelationships = append(spaceRelationships, capi.Relationship{
-			Data: &capi.RelationshipData{GUID: spaces.Resources[0].GUID},
-		})
+		spaceRelationships = append(spaceRelationships, capi.RelationshipData{GUID: spaces.Resources[0].GUID})
 	}
 
 	return spaceRelationships, nil
