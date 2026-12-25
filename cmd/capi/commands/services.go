@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -848,7 +849,7 @@ func newServicesUpdateCommand() *cobra.Command {
 	}
 
 	cmd.Flags().StringVar(&newName, "name", "", "new service instance name")
-	cmd.Flags().StringArrayVar(&tags, "tags", nil, "tags for the service instance")
+	cmd.Flags().StringArrayVar(&tags, "tags", nil, "tags for the service instance (an empty tag removes them all)")
 	cmd.Flags().StringToStringVar(&parameters, "parameters", nil, "parameters for managed service instances (key=value)")
 	cmd.Flags().StringVar(&syslogDrainURL, "syslog-drain-url", "", "syslog drain URL for user-provided services")
 	cmd.Flags().StringVar(&routeServiceURL, "route-service-url", "", "route service URL for user-provided services")
@@ -931,8 +932,9 @@ func buildServiceUpdateRequest(cmd *cobra.Command, newName string, tags []string
 		updateReq.Name = &newName
 	}
 
-	if len(tags) > 0 {
-		updateReq.Tags = tags
+	if cmd.Flags().Changed("tags") {
+		// An empty tag leaves an empty, non-nil list, which removes the tags.
+		updateReq.Tags = slices.DeleteFunc(tags, func(tag string) bool { return tag == "" })
 	}
 
 	if serviceType == UserProvided {
