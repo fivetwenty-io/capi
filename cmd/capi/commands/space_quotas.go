@@ -637,48 +637,48 @@ func buildSpaceQuotaUpdateRequest(cmd *cobra.Command, config *spaceQuotaUpdateCo
 }
 
 // buildSpaceQuotaUpdateAppLimits creates app limits section for space quota update.
-func buildSpaceQuotaUpdateAppLimits(cmd *cobra.Command, config *spaceQuotaUpdateConfig) *capi.SpaceQuotaApps {
-	return buildSpaceQuotaAppLimitsGeneric(cmd, config)
+func buildSpaceQuotaUpdateAppLimits(cmd *cobra.Command, config *spaceQuotaUpdateConfig) *capi.QuotaAppsUpdate {
+	return buildQuotaAppsUpdate(cmd, config)
 }
 
 // buildSpaceQuotaUpdateServiceLimits creates service limits section for space quota update.
-func buildSpaceQuotaUpdateServiceLimits(cmd *cobra.Command, config *spaceQuotaUpdateConfig) *capi.SpaceQuotaServices {
+func buildSpaceQuotaUpdateServiceLimits(cmd *cobra.Command, config *spaceQuotaUpdateConfig) *capi.QuotaServicesUpdate {
 	if !cmd.Flags().Changed("paid-services") && !cmd.Flags().Changed("service-instances") &&
 		!cmd.Flags().Changed("service-keys") {
 		return nil
 	}
 
-	services := &capi.SpaceQuotaServices{}
+	services := &capi.QuotaServicesUpdate{}
 
 	if cmd.Flags().Changed("paid-services") {
 		services.PaidServicesAllowed = &config.paidServicesAllowed
 	}
 
 	if cmd.Flags().Changed("service-instances") {
-		services.TotalServiceInstances = &config.totalServiceInstances
+		services.TotalServiceInstances = capi.NewNullable(config.totalServiceInstances)
 	}
 
 	if cmd.Flags().Changed("service-keys") {
-		services.TotalServiceKeys = &config.totalServiceKeys
+		services.TotalServiceKeys = capi.NewNullable(config.totalServiceKeys)
 	}
 
 	return services
 }
 
 // buildSpaceQuotaUpdateRouteLimits creates route limits section for space quota update.
-func buildSpaceQuotaUpdateRouteLimits(cmd *cobra.Command, config *spaceQuotaUpdateConfig) *capi.SpaceQuotaRoutes {
+func buildSpaceQuotaUpdateRouteLimits(cmd *cobra.Command, config *spaceQuotaUpdateConfig) *capi.QuotaRoutesUpdate {
 	if !cmd.Flags().Changed("routes") && !cmd.Flags().Changed("reserved-ports") {
 		return nil
 	}
 
-	routes := &capi.SpaceQuotaRoutes{}
+	routes := &capi.QuotaRoutesUpdate{}
 
 	if cmd.Flags().Changed("routes") {
-		routes.TotalRoutes = &config.totalRoutes
+		routes.TotalRoutes = capi.NewNullable(config.totalRoutes)
 	}
 
 	if cmd.Flags().Changed("reserved-ports") {
-		routes.TotalReservedPorts = &config.totalReservedPorts
+		routes.TotalReservedPorts = capi.NewNullable(config.totalReservedPorts)
 	}
 
 	return routes

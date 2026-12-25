@@ -255,6 +255,52 @@ func (b *SpaceQuotaAppsBuilder) SetLogRateLimitInBytesPerSecond(value *int) AppL
 	return b
 }
 
+// quotaAppsUpdateBuilder implements AppLimitsBuilder for QuotaAppsUpdate.
+type quotaAppsUpdateBuilder struct {
+	apps *capi.QuotaAppsUpdate
+}
+
+func (b *quotaAppsUpdateBuilder) Build() *capi.QuotaAppsUpdate {
+	return b.apps
+}
+
+func (b *quotaAppsUpdateBuilder) SetTotalMemoryInMB(value *int) AppLimitsBuilder[capi.QuotaAppsUpdate] {
+	b.apps.TotalMemoryInMB = capi.NewNullable(*value)
+
+	return b
+}
+
+func (b *quotaAppsUpdateBuilder) SetPerProcessMemoryInMB(value *int) AppLimitsBuilder[capi.QuotaAppsUpdate] {
+	b.apps.PerProcessMemoryInMB = capi.NewNullable(*value)
+
+	return b
+}
+
+func (b *quotaAppsUpdateBuilder) SetTotalInstances(value *int) AppLimitsBuilder[capi.QuotaAppsUpdate] {
+	b.apps.TotalInstances = capi.NewNullable(*value)
+
+	return b
+}
+
+func (b *quotaAppsUpdateBuilder) SetPerAppTasks(value *int) AppLimitsBuilder[capi.QuotaAppsUpdate] {
+	b.apps.PerAppTasks = capi.NewNullable(*value)
+
+	return b
+}
+
+func (b *quotaAppsUpdateBuilder) SetLogRateLimitInBytesPerSecond(value *int) AppLimitsBuilder[capi.QuotaAppsUpdate] {
+	b.apps.LogRateLimitInBytesPerSecond = capi.NewNullable(*value)
+
+	return b
+}
+
+// buildQuotaAppsUpdate builds the app limits of a quota update from command flags.
+func buildQuotaAppsUpdate(cmd *cobra.Command, config AppLimitsConfig) *capi.QuotaAppsUpdate {
+	builder := &quotaAppsUpdateBuilder{apps: &capi.QuotaAppsUpdate{}}
+
+	return buildAppLimitsGeneric(cmd, config, builder)
+}
+
 // buildAppLimitsGeneric creates app limits using the provided builder.
 func buildAppLimitsGeneric[T any](cmd *cobra.Command, config AppLimitsConfig, builder AppLimitsBuilder[T]) *T {
 	if !cmd.Flags().Changed("total-memory") && !cmd.Flags().Changed("instance-memory") &&

@@ -609,61 +609,61 @@ func buildOrgQuotaUpdateRequest(cmd *cobra.Command, config *orgQuotaUpdateConfig
 }
 
 // buildAppLimits creates app limits section if app flags are changed.
-func buildAppLimits(cmd *cobra.Command, config *orgQuotaUpdateConfig) *capi.OrganizationQuotaApps {
-	return buildGenericAppLimits(cmd, config)
+func buildAppLimits(cmd *cobra.Command, config *orgQuotaUpdateConfig) *capi.QuotaAppsUpdate {
+	return buildQuotaAppsUpdate(cmd, config)
 }
 
 // buildServiceLimits creates service limits section if service flags are changed.
-func buildServiceLimits(cmd *cobra.Command, config *orgQuotaUpdateConfig) *capi.OrganizationQuotaServices {
+func buildServiceLimits(cmd *cobra.Command, config *orgQuotaUpdateConfig) *capi.QuotaServicesUpdate {
 	if !cmd.Flags().Changed("paid-services") && !cmd.Flags().Changed("service-instances") &&
 		!cmd.Flags().Changed("service-keys") {
 		return nil
 	}
 
-	services := &capi.OrganizationQuotaServices{}
+	services := &capi.QuotaServicesUpdate{}
 
 	if cmd.Flags().Changed("paid-services") {
 		services.PaidServicesAllowed = &config.paidServicesAllowed
 	}
 
 	if cmd.Flags().Changed("service-instances") {
-		services.TotalServiceInstances = &config.totalServiceInstances
+		services.TotalServiceInstances = capi.NewNullable(config.totalServiceInstances)
 	}
 
 	if cmd.Flags().Changed("service-keys") {
-		services.TotalServiceKeys = &config.totalServiceKeys
+		services.TotalServiceKeys = capi.NewNullable(config.totalServiceKeys)
 	}
 
 	return services
 }
 
 // buildRouteLimits creates route limits section if route flags are changed.
-func buildRouteLimits(cmd *cobra.Command, config *orgQuotaUpdateConfig) *capi.OrganizationQuotaRoutes {
+func buildRouteLimits(cmd *cobra.Command, config *orgQuotaUpdateConfig) *capi.QuotaRoutesUpdate {
 	if !cmd.Flags().Changed("routes") && !cmd.Flags().Changed("reserved-ports") {
 		return nil
 	}
 
-	routes := &capi.OrganizationQuotaRoutes{}
+	routes := &capi.QuotaRoutesUpdate{}
 
 	if cmd.Flags().Changed("routes") {
-		routes.TotalRoutes = &config.totalRoutes
+		routes.TotalRoutes = capi.NewNullable(config.totalRoutes)
 	}
 
 	if cmd.Flags().Changed("reserved-ports") {
-		routes.TotalReservedPorts = &config.totalReservedPorts
+		routes.TotalReservedPorts = capi.NewNullable(config.totalReservedPorts)
 	}
 
 	return routes
 }
 
 // buildDomainLimits creates domain limits section if domain flags are changed.
-func buildDomainLimits(cmd *cobra.Command, config *orgQuotaUpdateConfig) *capi.OrganizationQuotaDomains {
+func buildDomainLimits(cmd *cobra.Command, config *orgQuotaUpdateConfig) *capi.QuotaDomainsUpdate {
 	if !cmd.Flags().Changed("domains") {
 		return nil
 	}
 
-	domains := &capi.OrganizationQuotaDomains{}
-	domains.TotalDomains = &config.totalDomains
+	domains := &capi.QuotaDomainsUpdate{}
+	domains.TotalDomains = capi.NewNullable(config.totalDomains)
 
 	return domains
 }

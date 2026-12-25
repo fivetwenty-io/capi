@@ -1837,15 +1837,47 @@ type OrganizationQuotaCreateRequest struct {
 	Metadata *Metadata `json:"metadata,omitempty" yaml:"metadata,omitempty"`
 }
 
+// QuotaAppsUpdate changes the app limits of an organization or space quota.
+// A limit left alone is unchanged, and null removes the limit.
+type QuotaAppsUpdate struct {
+	TotalMemoryInMB              Nullable[int] `json:"total_memory_in_mb,omitzero"                 yaml:"total_memory_in_mb,omitempty"`
+	PerProcessMemoryInMB         Nullable[int] `json:"per_process_memory_in_mb,omitzero"           yaml:"per_process_memory_in_mb,omitempty"`
+	LogRateLimitInBytesPerSecond Nullable[int] `json:"log_rate_limit_in_bytes_per_second,omitzero" yaml:"log_rate_limit_in_bytes_per_second,omitempty"`
+	TotalInstances               Nullable[int] `json:"total_instances,omitzero"                    yaml:"total_instances,omitempty"`
+	PerAppTasks                  Nullable[int] `json:"per_app_tasks,omitzero"                      yaml:"per_app_tasks,omitempty"`
+}
+
+// QuotaServicesUpdate changes the service limits of an organization or space
+// quota. A field left alone is unchanged, and null removes a limit.
+type QuotaServicesUpdate struct {
+	PaidServicesAllowed   *bool         `json:"paid_services_allowed,omitempty"  yaml:"paid_services_allowed,omitempty"`
+	TotalServiceInstances Nullable[int] `json:"total_service_instances,omitzero" yaml:"total_service_instances,omitempty"`
+	TotalServiceKeys      Nullable[int] `json:"total_service_keys,omitzero"      yaml:"total_service_keys,omitempty"`
+}
+
+// QuotaRoutesUpdate changes the route limits of an organization or space
+// quota. A limit left alone is unchanged, and null removes the limit.
+type QuotaRoutesUpdate struct {
+	TotalRoutes        Nullable[int] `json:"total_routes,omitzero"         yaml:"total_routes,omitempty"`
+	TotalReservedPorts Nullable[int] `json:"total_reserved_ports,omitzero" yaml:"total_reserved_ports,omitempty"`
+}
+
+// QuotaDomainsUpdate changes the domain limits of an organization quota.
+// A limit left alone is unchanged, and null removes the limit.
+type QuotaDomainsUpdate struct {
+	TotalDomains Nullable[int] `json:"total_domains,omitzero" yaml:"total_domains,omitempty"`
+}
+
 // OrganizationQuotaUpdateRequest represents a request to update an organization quota.
 type OrganizationQuotaUpdateRequest struct {
 	// Name updates the quota name; nil leaves it unchanged.
 	Name *string `json:"name,omitempty" yaml:"name,omitempty"`
-	// Apps/Services/Routes/Domains update resource limits.
-	Apps     *OrganizationQuotaApps     `json:"apps,omitempty"     yaml:"apps,omitempty"`
-	Services *OrganizationQuotaServices `json:"services,omitempty" yaml:"services,omitempty"`
-	Routes   *OrganizationQuotaRoutes   `json:"routes,omitempty"   yaml:"routes,omitempty"`
-	Domains  *OrganizationQuotaDomains  `json:"domains,omitempty"  yaml:"domains,omitempty"`
+	// Apps/Services/Routes/Domains update resource limits. A limit left
+	// alone is unchanged, and null removes the limit.
+	Apps     *QuotaAppsUpdate     `json:"apps,omitempty"     yaml:"apps,omitempty"`
+	Services *QuotaServicesUpdate `json:"services,omitempty" yaml:"services,omitempty"`
+	Routes   *QuotaRoutesUpdate   `json:"routes,omitempty"   yaml:"routes,omitempty"`
+	Domains  *QuotaDomainsUpdate  `json:"domains,omitempty"  yaml:"domains,omitempty"`
 	// Metadata updates labels/annotations; nil leaves it unchanged.
 	Metadata *Metadata `json:"metadata,omitempty" yaml:"metadata,omitempty"`
 }
@@ -1908,10 +1940,11 @@ type SpaceQuotaV3CreateRequest struct {
 type SpaceQuotaV3UpdateRequest struct {
 	// Name updates the space quota name; nil leaves it unchanged.
 	Name *string `json:"name,omitempty" yaml:"name,omitempty"`
-	// Apps/Services/Routes update resource limits.
-	Apps     *SpaceQuotaApps     `json:"apps,omitempty"     yaml:"apps,omitempty"`
-	Services *SpaceQuotaServices `json:"services,omitempty" yaml:"services,omitempty"`
-	Routes   *SpaceQuotaRoutes   `json:"routes,omitempty"   yaml:"routes,omitempty"`
+	// Apps/Services/Routes update resource limits. A limit left alone is
+	// unchanged, and null removes the limit.
+	Apps     *QuotaAppsUpdate     `json:"apps,omitempty"     yaml:"apps,omitempty"`
+	Services *QuotaServicesUpdate `json:"services,omitempty" yaml:"services,omitempty"`
+	Routes   *QuotaRoutesUpdate   `json:"routes,omitempty"   yaml:"routes,omitempty"`
 	// Metadata updates labels/annotations; nil leaves it unchanged.
 	Metadata *Metadata `json:"metadata,omitempty" yaml:"metadata,omitempty"`
 }

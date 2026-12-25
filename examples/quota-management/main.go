@@ -198,13 +198,14 @@ func updateOrgQuota(ctx context.Context, client capi.Client, quota *capi.Organiz
 }
 
 func buildOrgQuotaUpdateRequest() *capi.OrganizationQuotaUpdateRequest {
-	newMemory := 4096
+	const updatedMemory = 4096
+
 	newName := "demo-org-quota-updated"
 
 	return &capi.OrganizationQuotaUpdateRequest{
 		Name: &newName,
-		Apps: &capi.OrganizationQuotaApps{
-			TotalMemoryInMB: &newMemory,
+		Apps: &capi.QuotaAppsUpdate{
+			TotalMemoryInMB: capi.NewNullable(updatedMemory),
 		},
 	}
 }

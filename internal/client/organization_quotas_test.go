@@ -266,3 +266,27 @@ func TestOrganizationQuotasClient_ApplyToOrganizations(t *testing.T) {
 	assert.Equal(t, testOrgName1, rel.Data[0].GUID)
 	assert.Equal(t, testOrgName2, rel.Data[1].GUID)
 }
+
+func TestOrganizationQuotasClient_Update_Limits(t *testing.T) {
+	t.Parallel()
+
+	paid := false
+
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodPatch,
+		uri:    "/v3/organization_quotas/quota-guid",
+		body: `{"apps":{"total_memory_in_mb":null,"total_instances":5},` +
+			`"services":{"paid_services_allowed":false,"total_service_keys":null},` +
+			`"routes":{"total_routes":null},"domains":{"total_domains":null}}`,
+		status: http.StatusOK,
+		reply:  `{"guid":"quota-guid"}`,
+	})
+
+	_, err := client.OrganizationQuotas().Update(context.Background(), "quota-guid", &capi.OrganizationQuotaUpdateRequest{
+		Apps:     &capi.QuotaAppsUpdate{TotalMemoryInMB: capi.Null[int](), TotalInstances: capi.NewNullable(5)},
+		Services: &capi.QuotaServicesUpdate{PaidServicesAllowed: &paid, TotalServiceKeys: capi.Null[int]()},
+		Routes:   &capi.QuotaRoutesUpdate{TotalRoutes: capi.Null[int]()},
+		Domains:  &capi.QuotaDomainsUpdate{TotalDomains: capi.Null[int]()},
+	})
+	require.NoError(t, err)
+}

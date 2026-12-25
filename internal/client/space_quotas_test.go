@@ -392,3 +392,23 @@ func TestSpaceQuotasClient_RemoveFromSpace(t *testing.T) {
 	err = c.SpaceQuotas().RemoveFromSpace(context.Background(), "space-quota-guid", testSpaceGUID)
 	require.NoError(t, err)
 }
+
+func TestSpaceQuotasClient_Update_Limits(t *testing.T) {
+	t.Parallel()
+
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodPatch,
+		uri:    "/v3/space_quotas/quota-guid",
+		body: `{"apps":{"per_process_memory_in_mb":null},"services":{"total_service_instances":0},` +
+			`"routes":{"total_reserved_ports":null}}`,
+		status: http.StatusOK,
+		reply:  `{"guid":"quota-guid"}`,
+	})
+
+	_, err := client.SpaceQuotas().Update(context.Background(), "quota-guid", &capi.SpaceQuotaV3UpdateRequest{
+		Apps:     &capi.QuotaAppsUpdate{PerProcessMemoryInMB: capi.Null[int]()},
+		Services: &capi.QuotaServicesUpdate{TotalServiceInstances: capi.NewNullable(0)},
+		Routes:   &capi.QuotaRoutesUpdate{TotalReservedPorts: capi.Null[int]()},
+	})
+	require.NoError(t, err)
+}
