@@ -47,11 +47,9 @@ func TestAuditEventsClient_Get(t *testing.T) {
 			},
 			Space: &capi.AuditEventSpace{
 				GUID: testSpaceGUID,
-				Name: testSpaceNameFixture,
 			},
 			Organization: &capi.AuditEventOrganization{
 				GUID: testOrgGUID,
-				Name: testOrgNameFixture,
 			},
 		}
 
@@ -73,7 +71,7 @@ func TestAuditEventsClient_Get(t *testing.T) {
 	assert.Equal(t, testAppKey, event.Target.Type)
 	assert.Equal(t, testAppNameFixture, event.Target.Name)
 	assert.Equal(t, testSpaceGUID, event.Space.GUID)
-	assert.Equal(t, testSpaceNameFixture, event.Space.Name)
+	assert.Equal(t, testOrgGUID, event.Organization.GUID)
 }
 
 //nolint:funlen // Test functions can be longer for comprehensive testing

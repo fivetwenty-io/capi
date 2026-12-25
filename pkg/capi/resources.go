@@ -2105,16 +2105,16 @@ type AuditEventTarget struct {
 	Name string `json:"name" yaml:"name"`
 }
 
-// AuditEventSpace represents space information in an audit event.
+// AuditEventSpace identifies the space of an audit event. The API sends
+// only the GUID.
 type AuditEventSpace struct {
 	GUID string `json:"guid" yaml:"guid"`
-	Name string `json:"name" yaml:"name"`
 }
 
-// AuditEventOrganization represents organization information in an audit event.
+// AuditEventOrganization identifies the organization of an audit event. The API sends
+// only the GUID.
 type AuditEventOrganization struct {
 	GUID string `json:"guid" yaml:"guid"`
-	Name string `json:"name" yaml:"name"`
 }
 
 // ResourceMatches represents resource matches.

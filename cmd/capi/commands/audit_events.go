@@ -313,11 +313,15 @@ func formatSpaceName(space any) string {
 		return constants.NotAvailable
 	}
 
-	switch s := space.(type) {
+	switch scope := space.(type) {
 	case *capi.Space:
-		return s.Name
+		return scope.Name
 	case *capi.AuditEventSpace:
-		return s.Name
+		if scope == nil {
+			return constants.NotAvailable
+		}
+
+		return scope.GUID
 	default:
 		return constants.NotAvailable
 	}
@@ -328,11 +332,15 @@ func formatOrgName(org any) string {
 		return constants.NotAvailable
 	}
 
-	switch o := org.(type) {
+	switch scope := org.(type) {
 	case *capi.Organization:
-		return o.Name
+		return scope.Name
 	case *capi.AuditEventOrganization:
-		return o.Name
+		if scope == nil {
+			return constants.NotAvailable
+		}
+
+		return scope.GUID
 	default:
 		return constants.NotAvailable
 	}
@@ -437,7 +445,7 @@ func printTargetInfo(target capi.Target) {
 }
 
 func printSpaceInfo(space any) {
-	if space == nil {
+	if scope, ok := space.(*capi.AuditEventSpace); space == nil || (ok && scope == nil) {
 		return
 	}
 
@@ -449,14 +457,13 @@ func printSpaceInfo(space any) {
 		_, _ = fmt.Fprintf(os.Stdout, "  Name: %s\n", spaceInfo.Name)
 	case *capi.AuditEventSpace:
 		_, _ = fmt.Fprintf(os.Stdout, "  GUID: %s\n", spaceInfo.GUID)
-		_, _ = fmt.Fprintf(os.Stdout, "  Name: %s\n", spaceInfo.Name)
 	}
 
 	_, _ = os.Stdout.WriteString("\n")
 }
 
 func printOrganizationInfo(org any) {
-	if org == nil {
+	if scope, ok := org.(*capi.AuditEventOrganization); org == nil || (ok && scope == nil) {
 		return
 	}
 
@@ -468,7 +475,6 @@ func printOrganizationInfo(org any) {
 		_, _ = fmt.Fprintf(os.Stdout, "  Name: %s\n", orgInfo.Name)
 	case *capi.AuditEventOrganization:
 		_, _ = fmt.Fprintf(os.Stdout, "  GUID: %s\n", orgInfo.GUID)
-		_, _ = fmt.Fprintf(os.Stdout, "  Name: %s\n", orgInfo.Name)
 	}
 
 	_, _ = os.Stdout.WriteString("\n")

@@ -275,11 +275,11 @@ func printAuditEventDetails(event *capi.AuditEvent) {
 
 func printAuditEventContext(event *capi.AuditEvent) {
 	if event.Space != nil {
-		log.Printf("     Space: %s (%s)\n", event.Space.Name, event.Space.GUID)
+		log.Printf("     Space: %s\n", event.Space.GUID)
 	}
 
 	if event.Organization != nil {
-		log.Printf("     Organization: %s (%s)\n", event.Organization.Name, event.Organization.GUID)
+		log.Printf("     Organization: %s\n", event.Organization.GUID)
 	}
 }
 
