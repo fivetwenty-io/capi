@@ -907,9 +907,9 @@ type DeploymentStatus struct {
 
 // DeploymentStatusDetails provides details about deployment status.
 type DeploymentStatusDetails struct {
-	LastHealthyAt    *time.Time `json:"last_healthy_at,omitempty"    yaml:"last_healthy_at,omitempty"`
-	LastStatusChange *time.Time `json:"last_status_change,omitempty" yaml:"last_status_change,omitempty"`
-	Error            *string    `json:"error,omitempty"              yaml:"error,omitempty"`
+	LastSuccessfulHealthcheck *time.Time `json:"last_successful_healthcheck,omitempty" yaml:"last_successful_healthcheck,omitempty"`
+	LastStatusChange          *time.Time `json:"last_status_change,omitempty"          yaml:"last_status_change,omitempty"`
+	Error                     *string    `json:"error,omitempty"                       yaml:"error,omitempty"`
 }
 
 // DeploymentCanaryStatus represents canary deployment status.

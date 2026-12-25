@@ -207,7 +207,7 @@ func TestDeploymentsClient_Get(t *testing.T) {
 					Value:  testStateFinalized,
 					Reason: testStateDeployed,
 					Details: &capi.DeploymentStatusDetails{
-						LastHealthyAt: timePtr(time.Now()),
+						LastSuccessfulHealthcheck: timePtr(time.Now()),
 					},
 				},
 				Strategy: testRollingStrategy,
@@ -463,4 +463,21 @@ func TestDeploymentsClient_CreateCanarySteps(t *testing.T) {
 	})
 	require.NoError(t, err)
 	assert.Equal(t, 20, deployment.Options.Canary.Steps[0].InstanceWeight)
+}
+
+func TestDeploymentsClient_GetLastSuccessfulHealthcheck(t *testing.T) {
+	t.Parallel()
+
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodGet,
+		uri:    "/v3/deployments/deployment-guid",
+		status: http.StatusOK,
+		reply: `{"guid":"deployment-guid","status":{"value":"ACTIVE","reason":"DEPLOYING",` +
+			`"details":{"last_successful_healthcheck":"2026-01-02T03:04:05Z","last_status_change":"2026-01-02T03:00:00Z"}}}`,
+	})
+
+	deployment, err := client.Deployments().Get(context.Background(), "deployment-guid")
+	require.NoError(t, err)
+	require.NotNil(t, deployment.Status.Details.LastSuccessfulHealthcheck)
+	assert.Equal(t, 5, deployment.Status.Details.LastSuccessfulHealthcheck.Second())
 }
