@@ -760,53 +760,6 @@ func TestRoutesClient_UnshareFromSpace(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestRoutesClient_TransferOwnership(t *testing.T) {
-	t.Parallel()
-
-	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		assert.Equal(t, "/v3/routes/test-route-guid", request.URL.Path)
-		assert.Equal(t, "PATCH", request.Method)
-
-		var requestBody struct {
-			Relationships capi.RouteRelationships `json:"relationships"`
-		}
-
-		err := json.NewDecoder(request.Body).Decode(&requestBody)
-		assert.NoError(t, err)
-		assert.Equal(t, "new-space-guid", requestBody.Relationships.Space.Data.GUID)
-
-		response := capi.Route{
-			Resource: capi.Resource{
-				GUID:      testRouteGUIDFixture,
-				CreatedAt: time.Now(),
-				UpdatedAt: time.Now(),
-			},
-			Protocol: testHTTPProtocol,
-			Host:     testAPIHost,
-			Path:     testV1Path,
-			URL:      testAPIExampleV1URL,
-			Relationships: capi.RouteRelationships{
-				Space:  capi.Relationship{Data: &capi.RelationshipData{GUID: "new-space-guid"}},
-				Domain: capi.Relationship{Data: &capi.RelationshipData{GUID: testDomainGUID}},
-			},
-		}
-
-		writer.Header().Set("Content-Type", "application/json")
-		writer.WriteHeader(http.StatusOK)
-		assert.NoError(t, json.NewEncoder(writer).Encode(response))
-	}))
-	defer server.Close()
-
-	client, err := New(context.Background(), &capi.Config{APIEndpoint: server.URL})
-	require.NoError(t, err)
-
-	route, err := client.Routes().TransferOwnership(context.Background(), testRouteGUIDFixture, "new-space-guid")
-	require.NoError(t, err)
-	require.NotNil(t, route)
-	assert.Equal(t, testRouteGUIDFixture, route.GUID)
-	assert.Equal(t, "new-space-guid", route.Relationships.Space.Data.GUID)
-}
-
 func TestRoutesClient_GetWithIncludes(t *testing.T) {
 	t.Parallel()
 

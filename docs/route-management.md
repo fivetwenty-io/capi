@@ -18,6 +18,8 @@ capi routes transfer ROUTE_GUID_OR_URL SPACE_GUID
 capi routes list-shared ROUTE_GUID_OR_URL
 ```
 
+After a transfer, the space that owned the route keeps access to it as a shared space. Run `capi routes unshare` to remove that access.
+
 ## Examples
 
 ```bash

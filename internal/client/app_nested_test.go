@@ -246,3 +246,34 @@ func TestServiceInstancesClient_GetSharedSpacesUsageSummary(t *testing.T) {
 	}, summary.UsageSummary)
 	assert.Equal(t, "https://api.example.org/self", summary.Links["self"].Href)
 }
+
+// PATCH /v3/routes/{guid} rejects a relationships key, so a transfer has to
+// go to the space relationship, which takes the bare relationship as its body.
+func TestRoutesClient_TransferOwnership(t *testing.T) {
+	t.Parallel()
+
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodPatch,
+		uri:    "/v3/routes/route-guid/relationships/space",
+		body:   `{"data":{"guid":"space-guid"}}`,
+		status: http.StatusOK,
+		reply:  `{"status":"ok"}`,
+	})
+
+	require.NoError(t, client.Routes().TransferOwnership(context.Background(), "route-guid", "space-guid"))
+}
+
+func TestRoutesClient_ListSharedSpaces(t *testing.T) {
+	t.Parallel()
+
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodGet,
+		uri:    "/v3/routes/route-guid/relationships/shared_spaces",
+		status: http.StatusOK,
+		reply:  `{"data":[{"guid":"space-1"},{"guid":"space-2"}],"links":{"self":{"href":"https://api.example.org/self"}}}`,
+	})
+
+	spaces, err := client.Routes().ListSharedSpaces(context.Background(), "route-guid")
+	require.NoError(t, err)
+	assert.Equal(t, []capi.RelationshipData{{GUID: "space-1"}, {GUID: "space-2"}}, spaces.Data)
+}

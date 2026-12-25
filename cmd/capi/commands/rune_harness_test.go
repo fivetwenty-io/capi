@@ -35,6 +35,24 @@ type fakeClient struct {
 	sidecars          capi.SidecarsClient
 	isolationSegments capi.IsolationSegmentsClient
 	droplets          capi.DropletsClient
+	routes            capi.RoutesClient
+	spaces            capi.SpacesClient
+}
+
+func (f *fakeClient) Routes() capi.RoutesClient {
+	if f.routes == nil {
+		panic("fakeClient.Routes() called but no stub was configured")
+	}
+
+	return f.routes
+}
+
+func (f *fakeClient) Spaces() capi.SpacesClient {
+	if f.spaces == nil {
+		panic("fakeClient.Spaces() called but no stub was configured")
+	}
+
+	return f.spaces
 }
 
 func (f *fakeClient) Sidecars() capi.SidecarsClient {

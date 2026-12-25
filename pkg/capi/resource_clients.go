@@ -212,10 +212,15 @@ type RouteDestinationClient interface {
 
 // RouteSharingClient provides route sharing operations.
 type RouteSharingClient interface {
-	ListSharedSpaces(ctx context.Context, guid string) (*ListResponse[Space], error)
+	// ListSharedSpaces returns the GUIDs of the spaces a route is shared
+	// with, which is all the API sends.
+	ListSharedSpaces(ctx context.Context, guid string) (*ToManyRelationship, error)
 	ShareWithSpace(ctx context.Context, guid string, spaceGUIDs []string) (*ToManyRelationship, error)
 	UnshareFromSpace(ctx context.Context, guid string, spaceGUID string) error
-	TransferOwnership(ctx context.Context, guid string, spaceGUID string) (*Route, error)
+	// TransferOwnership makes another space the owner of a route. The space
+	// that owned it keeps access to it as a shared space until UnshareFromSpace
+	// removes it.
+	TransferOwnership(ctx context.Context, guid string, spaceGUID string) error
 }
 
 type RoutesClient interface {

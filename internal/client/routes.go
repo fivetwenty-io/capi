@@ -256,8 +256,8 @@ func (c *RoutesClient) RemoveDestination(ctx context.Context, guid string, destG
 	return nil
 }
 
-// ListSharedSpaces lists spaces that a route is shared with.
-func (c *RoutesClient) ListSharedSpaces(ctx context.Context, guid string) (*capi.ListResponse[capi.Space], error) {
+// ListSharedSpaces lists the GUIDs of the spaces that a route is shared with.
+func (c *RoutesClient) ListSharedSpaces(ctx context.Context, guid string) (*capi.ToManyRelationship, error) {
 	path := fmt.Sprintf("/v3/routes/%s/relationships/shared_spaces", guid)
 
 	resp, err := c.httpClient.Get(ctx, path, nil)
@@ -265,7 +265,7 @@ func (c *RoutesClient) ListSharedSpaces(ctx context.Context, guid string) (*capi
 		return nil, fmt.Errorf("listing shared spaces: %w", err)
 	}
 
-	var result capi.ListResponse[capi.Space]
+	var result capi.ToManyRelationship
 
 	err = json.Unmarshal(resp.Body, &result)
 	if err != nil {
@@ -318,33 +318,17 @@ func (c *RoutesClient) UnshareFromSpace(ctx context.Context, guid string, spaceG
 	return nil
 }
 
-// TransferOwnership transfers route ownership to a different space.
-func (c *RoutesClient) TransferOwnership(ctx context.Context, guid string, spaceGUID string) (*capi.Route, error) {
-	path := "/v3/routes/" + guid
+// TransferOwnership makes another space the owner of a route. The space that
+// owned it keeps access to it as a shared space.
+func (c *RoutesClient) TransferOwnership(ctx context.Context, guid string, spaceGUID string) error {
+	path := fmt.Sprintf("/v3/routes/%s/relationships/space", guid)
 
-	request := struct {
-		Relationships capi.RouteRelationships `json:"relationships"`
-	}{
-		Relationships: capi.RouteRelationships{
-			Space: capi.Relationship{
-				Data: &capi.RelationshipData{
-					GUID: spaceGUID,
-				},
-			},
-		},
-	}
+	request := capi.Relationship{Data: &capi.RelationshipData{GUID: spaceGUID}}
 
-	resp, err := c.httpClient.Patch(ctx, path, request)
+	_, err := c.httpClient.Patch(ctx, path, request)
 	if err != nil {
-		return nil, fmt.Errorf("transferring route ownership: %w", err)
+		return fmt.Errorf("transferring route ownership: %w", err)
 	}
 
-	var route capi.Route
-
-	err = json.Unmarshal(resp.Body, &route)
-	if err != nil {
-		return nil, fmt.Errorf("parsing route response: %w", err)
-	}
-
-	return &route, nil
+	return nil
 }

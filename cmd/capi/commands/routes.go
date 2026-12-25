@@ -596,10 +596,12 @@ func newRoutesTransferCommand() *cobra.Command {
 			}
 
 			// Transfer ownership
-			updatedRoute, err := client.Routes().TransferOwnership(ctx, route.GUID, spaceGUID)
+			err = client.Routes().TransferOwnership(ctx, route.GUID, spaceGUID)
 			if err != nil {
 				return fmt.Errorf("transferring route ownership: %w", err)
 			}
+
+			route.Relationships.Space = capi.Relationship{Data: &capi.RelationshipData{GUID: spaceGUID}}
 
 			output := viper.GetString("output")
 			switch output {
@@ -607,11 +609,11 @@ func newRoutesTransferCommand() *cobra.Command {
 				encoder := json.NewEncoder(os.Stdout)
 				encoder.SetIndent("", "  ")
 
-				return encoder.Encode(updatedRoute)
+				return encoder.Encode(route)
 			case OutputFormatYAML:
 				encoder := yaml.NewEncoder(os.Stdout)
 
-				return encoder.Encode(updatedRoute)
+				return encoder.Encode(route)
 			default:
 				_, _ = fmt.Fprintf(os.Stdout, "✓ Route '%s' ownership transferred to space '%s'\n", route.URL, spaceGUID)
 			}
@@ -652,7 +654,7 @@ func newRoutesListSharedCommand() *cobra.Command {
 	}
 }
 
-func renderSharedSpaces(ctx context.Context, client capi.Client, routeURL string, sharedSpaces *capi.ListResponse[capi.Space]) error {
+func renderSharedSpaces(ctx context.Context, client capi.Client, routeURL string, sharedSpaces *capi.ToManyRelationship) error {
 	output := viper.GetString("output")
 	switch output {
 	case OutputFormatJSON:
@@ -675,11 +677,11 @@ func renderSharedSpaces(ctx context.Context, client capi.Client, routeURL string
 
 		return nil
 	default:
-		return renderSharedSpacesTable(ctx, client, routeURL, sharedSpaces.Resources)
+		return renderSharedSpacesTable(ctx, client, routeURL, sharedSpaces.Data)
 	}
 }
 
-func renderSharedSpacesTable(ctx context.Context, client capi.Client, routeURL string, spaces []capi.Space) error {
+func renderSharedSpacesTable(ctx context.Context, client capi.Client, routeURL string, spaces []capi.RelationshipData) error {
 	if len(spaces) == 0 {
 		_, _ = fmt.Fprintf(os.Stdout, "Route '%s' is not shared with any spaces\n", routeURL)
 
@@ -689,9 +691,17 @@ func renderSharedSpacesTable(ctx context.Context, client capi.Client, routeURL s
 	table := tablewriter.NewWriter(os.Stdout)
 	table.Header("Space Name", "Space GUID", "Organization")
 
-	for _, space := range spaces {
-		orgName := getOrganizationName(ctx, client, space)
-		_ = table.Append(space.Name, space.GUID, orgName)
+	for _, shared := range spaces {
+		// The API sends only GUIDs. A space the user can't read keeps its
+		// row, without a name or an organization.
+		space, err := client.Spaces().Get(ctx, shared.GUID)
+		if err != nil {
+			_ = table.Append("", shared.GUID, "")
+
+			continue
+		}
+
+		_ = table.Append(space.Name, space.GUID, getOrganizationName(ctx, client, *space))
 	}
 
 	_, _ = fmt.Fprintf(os.Stdout, "Shared spaces for route '%s':\n\n", routeURL)
