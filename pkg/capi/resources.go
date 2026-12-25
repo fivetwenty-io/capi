@@ -373,12 +373,22 @@ type RouteDestination struct {
 	Port     *int                `json:"port,omitempty"     yaml:"port,omitempty"`
 	Protocol *string             `json:"protocol,omitempty" yaml:"protocol,omitempty"`
 	Weight   *int                `json:"weight,omitempty"   yaml:"weight,omitempty"`
+	// CreatedAt and UpdatedAt are set by the server. Leave them nil in a
+	// request, because the API rejects them there.
+	CreatedAt *time.Time `json:"created_at,omitempty" yaml:"created_at,omitempty"`
+	UpdatedAt *time.Time `json:"updated_at,omitempty" yaml:"updated_at,omitempty"`
 }
 
 // RouteDestinationApp represents the app in a route destination.
 type RouteDestinationApp struct {
-	GUID    string   `json:"guid"              yaml:"guid"`
-	Process *Process `json:"process,omitempty" yaml:"process,omitempty"`
+	GUID string `json:"guid" yaml:"guid"`
+	// Process selects the process type that receives traffic; nil means web.
+	Process *RouteDestinationProcess `json:"process,omitempty" yaml:"process,omitempty"`
+}
+
+// RouteDestinationProcess names the process type of a route destination.
+type RouteDestinationProcess struct {
+	Type string `json:"type" yaml:"type"`
 }
 
 // RouteDestinations represents a list of route destinations.

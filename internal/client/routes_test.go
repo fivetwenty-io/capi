@@ -508,11 +508,8 @@ func TestRoutesClient_ListDestinations(t *testing.T) {
 				{
 					GUID: "dest-1",
 					App: capi.RouteDestinationApp{
-						GUID: testAppGUID1,
-						Process: &capi.Process{
-							Resource: capi.Resource{GUID: "process-1"},
-							Type:     testWebProcessType,
-						},
+						GUID:    testAppGUID1,
+						Process: &capi.RouteDestinationProcess{Type: testWebProcessType},
 					},
 					Port:     intPtr(8080),
 					Protocol: StringPtr("http1"),
@@ -808,4 +805,29 @@ func TestRoutesClient_ListDestinationsWithFilters(t *testing.T) {
 	_, err := routes.ListDestinations(context.Background(), testRoutePolicyRoute,
 		capi.WithDestinationGUIDs("d1", "d2"), capi.WithDestinationAppGUIDs("a1"))
 	require.NoError(t, err)
+}
+
+func TestRoutesClient_ReplaceDestinations_ProcessBody(t *testing.T) {
+	t.Parallel()
+
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodPatch,
+		uri:    "/v3/routes/route-guid/destinations",
+		body:   `{"destinations":[{"app":{"guid":"app-guid","process":{"type":"worker"}}}]}`,
+		status: http.StatusOK,
+		reply: `{"destinations":[{"guid":"dest-guid","app":{"guid":"app-guid","process":{"type":"worker"}},` +
+			`"created_at":"2026-01-02T03:04:05Z","updated_at":"2026-01-03T03:04:05Z"}]}`,
+	})
+
+	destinations, err := client.Routes().ReplaceDestinations(context.Background(), "route-guid", []capi.RouteDestination{
+		{App: capi.RouteDestinationApp{GUID: "app-guid", Process: &capi.RouteDestinationProcess{Type: "worker"}}},
+	})
+	require.NoError(t, err)
+	require.Len(t, destinations.Destinations, 1)
+
+	destination := destinations.Destinations[0]
+	require.NotNil(t, destination.CreatedAt)
+	require.NotNil(t, destination.UpdatedAt)
+	assert.Equal(t, time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC), *destination.CreatedAt)
+	assert.Equal(t, time.Date(2026, 1, 3, 3, 4, 5, 0, time.UTC), *destination.UpdatedAt)
 }
