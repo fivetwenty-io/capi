@@ -2,6 +2,7 @@ package capi
 
 import (
 	"encoding/json"
+	"fmt"
 	"time"
 )
 
@@ -15,6 +16,36 @@ type Resource struct {
 
 // Links represents resource links.
 type Links map[string]Link
+
+// UnmarshalJSON leaves out links that are null on the wire, which the API
+// sends for services that are not configured, so that looking up a name
+// reports whether the link exists.
+func (l *Links) UnmarshalJSON(data []byte) error {
+	var wire map[string]*Link
+
+	err := json.Unmarshal(data, &wire)
+	if err != nil {
+		return fmt.Errorf("failed to decode links: %w", err)
+	}
+
+	if wire == nil {
+		*l = nil
+
+		return nil
+	}
+
+	links := make(Links, len(wire))
+
+	for name, link := range wire {
+		if link != nil {
+			links[name] = *link
+		}
+	}
+
+	*l = links
+
+	return nil
+}
 
 // Link represents a single link.
 //

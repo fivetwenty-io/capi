@@ -229,7 +229,8 @@ type Info struct {
 	Version     int            `json:"version"     yaml:"version"`
 	RateLimits  RateLimits     `json:"rate_limits" yaml:"rate_limits"`
 	Links       Links          `json:"links"       yaml:"links"`
-	CFOnK8s     bool           `json:"cf_on_k8s"   yaml:"cf_on_k8s"`
+	// OSBAPIVersion is the Open Service Broker API version the API speaks.
+	OSBAPIVersion string `json:"osbapi_version" yaml:"osbapi_version"`
 }
 
 // CLIVersion represents CLI version information.

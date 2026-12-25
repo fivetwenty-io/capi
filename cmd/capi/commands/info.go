@@ -67,7 +67,7 @@ func renderInfoTable(info *capi.Info) error {
 	_ = table.Append("Build", info.Build)
 	_ = table.Append("Version", strconv.Itoa(info.Version))
 	_ = table.Append("Description", info.Description)
-	_ = table.Append("CF on K8s", strconv.FormatBool(info.CFOnK8s))
+	_ = table.Append("OSBAPI Version", info.OSBAPIVersion)
 	_ = table.Append("CLI Minimum", info.CLIVersion.Minimum)
 	_ = table.Append("CLI Recommended", info.CLIVersion.Recommended)
 

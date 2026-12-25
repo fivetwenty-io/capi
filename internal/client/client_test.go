@@ -124,7 +124,6 @@ func TestClient_GetInfo(t *testing.T) {
 			Name:        "Test CF",
 			Version:     3,
 			Description: "Test Cloud Foundry",
-			CFOnK8s:     false,
 			CLIVersion: capi.CLIVersion{
 				Minimum:     testVersion100,
 				Recommended: "2.0.0",
@@ -237,19 +236,10 @@ func TestClient_GetRoot_NullLoggregatorLinks(t *testing.T) {
 	// Present, non-null links decode normally.
 	assert.Equal(t, "https://api.example.org", root.Links["self"].Href)
 
-	// Null loggregator links still yield a map entry (key present) whose
-	// Href is empty, not a decode error or a missing key.
-	loggingLink, exists := root.Links["logging"]
-	assert.True(t, exists)
-	assert.Empty(t, loggingLink.Href)
-
-	logCacheLink, exists := root.Links["log_cache"]
-	assert.True(t, exists)
-	assert.Empty(t, logCacheLink.Href)
-
-	logStreamLink, exists := root.Links["log_stream"]
-	assert.True(t, exists)
-	assert.Empty(t, logStreamLink.Href)
+	// Null loggregator links are left out of the map.
+	assert.NotContains(t, root.Links, "logging")
+	assert.NotContains(t, root.Links, "log_cache")
+	assert.NotContains(t, root.Links, "log_stream")
 }
 
 func TestClient_GetUsageSummary(t *testing.T) {
