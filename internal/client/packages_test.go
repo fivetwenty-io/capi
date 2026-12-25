@@ -561,3 +561,23 @@ func TestPackagesClient_Copy(t *testing.T) {
 	assert.Equal(t, "COPYING", pkg.State)
 	assert.Equal(t, testTargetAppGUID, pkg.Relationships.App.Data.GUID)
 }
+
+func TestPackagesClient_UpdateDockerCredentials(t *testing.T) {
+	t.Parallel()
+
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodPatch,
+		uri:    "/v3/packages/package-guid",
+		body:   `{"username":"robot","password":"registry-pass"}`,
+		status: http.StatusOK,
+		reply:  `{"guid":"package-guid","type":"docker"}`,
+	})
+
+	username, password := "robot", "registry-pass"
+
+	_, err := client.Packages().Update(context.Background(), "package-guid", &capi.PackageUpdateRequest{
+		Username: &username,
+		Password: &password,
+	})
+	require.NoError(t, err)
+}

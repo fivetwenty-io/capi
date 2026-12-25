@@ -710,6 +710,10 @@ type PackageCreateData struct {
 
 // PackageUpdateRequest represents a request to update a package.
 type PackageUpdateRequest struct {
+	// Username and Password replace the registry credentials of a docker
+	// package; nil leaves them unchanged. The API cannot clear them.
+	Username *string `json:"username,omitempty" yaml:"username,omitempty"`
+	Password *string `json:"password,omitempty" yaml:"password,omitempty"`
 	// Metadata updates labels/annotations; nil leaves it unchanged.
 	Metadata *Metadata `json:"metadata,omitempty" yaml:"metadata,omitempty"`
 }
