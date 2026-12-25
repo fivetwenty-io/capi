@@ -584,3 +584,18 @@ func TestProcessesClient_GetStatsNullableFields(t *testing.T) {
 func float64Ptr(value float64) *float64 { return &value }
 
 func int64Ptr(value int64) *int64 { return &value }
+
+func TestProcessesClient_GetEmbeddedInstances(t *testing.T) {
+	t.Parallel()
+
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodGet,
+		uri:    "/v3/processes/process-guid?embed=process_instances",
+		status: http.StatusOK,
+		reply:  `{"guid":"process-guid","type":"web","process_instances":[{"index":0,"state":"RUNNING","since":42}]}`,
+	})
+
+	process, err := client.Processes().Get(context.Background(), "process-guid", capi.ProcessEmbedInstances)
+	require.NoError(t, err)
+	assert.Equal(t, []capi.ProcessInstance{{Index: 0, State: "RUNNING", Since: 42}}, process.ProcessInstances)
+}

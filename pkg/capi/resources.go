@@ -1040,6 +1040,9 @@ type Process struct {
 	Version                      string                `json:"version,omitempty"                            yaml:"version,omitempty"`
 	Metadata                     *Metadata             `json:"metadata,omitempty"                           yaml:"metadata,omitempty"`
 	Relationships                *ProcessRelationships `json:"relationships,omitempty"                      yaml:"relationships,omitempty"`
+	// ProcessInstances is filled only when the request used
+	// ProcessEmbedInstances. It is nil otherwise.
+	ProcessInstances []ProcessInstance `json:"process_instances,omitempty" yaml:"process_instances,omitempty"`
 }
 
 // ProcessRelationships represents the relationships for a process.
