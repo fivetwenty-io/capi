@@ -385,8 +385,8 @@ type RouteDestination struct {
 	Port     *int                `json:"port,omitempty"     yaml:"port,omitempty"`
 	Protocol *string             `json:"protocol,omitempty" yaml:"protocol,omitempty"`
 	Weight   *int                `json:"weight,omitempty"   yaml:"weight,omitempty"`
-	// CreatedAt and UpdatedAt are set by the server. Leave them nil in a
-	// request, because the API rejects them there.
+	// CreatedAt and UpdatedAt are set by the server. The client leaves them
+	// and GUID out of requests.
 	CreatedAt *time.Time `json:"created_at,omitempty" yaml:"created_at,omitempty"`
 	UpdatedAt *time.Time `json:"updated_at,omitempty" yaml:"updated_at,omitempty"`
 }
@@ -2111,8 +2111,8 @@ type AuditEventSpace struct {
 	GUID string `json:"guid" yaml:"guid"`
 }
 
-// AuditEventOrganization identifies the organization of an audit event. The API sends
-// only the GUID.
+// AuditEventOrganization identifies the organization of an audit event. The
+// API sends only the GUID.
 type AuditEventOrganization struct {
 	GUID string `json:"guid" yaml:"guid"`
 }

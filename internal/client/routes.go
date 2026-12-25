@@ -169,15 +169,33 @@ func (c *RoutesClient) ListDestinations(ctx context.Context, guid string, opts .
 	return &destinations, nil
 }
 
+// routeDestinationsRequest is the body that adds or replaces destinations.
+type routeDestinationsRequest struct {
+	Destinations []capi.RouteDestination `json:"destinations"`
+}
+
+// newRouteDestinationsRequest keeps only the fields the API accepts, so that
+// destinations read from a route can be changed and sent back.
+func newRouteDestinationsRequest(destinations []capi.RouteDestination) routeDestinationsRequest {
+	request := routeDestinationsRequest{Destinations: make([]capi.RouteDestination, 0, len(destinations))}
+
+	for _, destination := range destinations {
+		request.Destinations = append(request.Destinations, capi.RouteDestination{
+			App:      destination.App,
+			Port:     destination.Port,
+			Protocol: destination.Protocol,
+			Weight:   destination.Weight,
+		})
+	}
+
+	return request
+}
+
 // InsertDestinations adds new destinations to a route.
 func (c *RoutesClient) InsertDestinations(ctx context.Context, guid string, destinations []capi.RouteDestination) (*capi.RouteDestinations, error) {
 	path := fmt.Sprintf("/v3/routes/%s/destinations", guid)
 
-	request := struct {
-		Destinations []capi.RouteDestination `json:"destinations"`
-	}{
-		Destinations: destinations,
-	}
+	request := newRouteDestinationsRequest(destinations)
 
 	resp, err := c.httpClient.Post(ctx, path, request)
 	if err != nil {
@@ -198,11 +216,7 @@ func (c *RoutesClient) InsertDestinations(ctx context.Context, guid string, dest
 func (c *RoutesClient) ReplaceDestinations(ctx context.Context, guid string, destinations []capi.RouteDestination) (*capi.RouteDestinations, error) {
 	path := fmt.Sprintf("/v3/routes/%s/destinations", guid)
 
-	request := struct {
-		Destinations []capi.RouteDestination `json:"destinations"`
-	}{
-		Destinations: destinations,
-	}
+	request := newRouteDestinationsRequest(destinations)
 
 	resp, err := c.httpClient.Patch(ctx, path, request)
 	if err != nil {

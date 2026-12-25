@@ -3,6 +3,7 @@ package client_test
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -881,4 +882,54 @@ func TestRoutesClient_Update_Options(t *testing.T) {
 			require.NoError(t, err)
 		})
 	}
+}
+
+func TestRoutesClient_DestinationsRoundTrip(t *testing.T) {
+	t.Parallel()
+
+	const stored = `{"destinations": [{
+		"guid": "dest-1",
+		"app": {"guid": "app-1", "process": {"type": "web"}},
+		"weight": null, "port": 8080, "protocol": "http1",
+		"created_at": "2026-01-02T03:04:05Z", "updated_at": "2026-01-02T03:04:05Z"
+	}]}`
+
+	var bodies []string
+
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		if request.Method != http.MethodGet {
+			body, err := io.ReadAll(request.Body)
+			assert.NoError(t, err)
+
+			bodies = append(bodies, string(body))
+		}
+
+		writer.Header().Set("Content-Type", "application/json")
+		_, _ = writer.Write([]byte(stored))
+	}))
+	defer server.Close()
+
+	client, err := New(context.Background(), &capi.Config{APIEndpoint: server.URL})
+	require.NoError(t, err)
+
+	current, err := client.Routes().ListDestinations(context.Background(), testRouteGUIDFixture)
+	require.NoError(t, err)
+
+	_, err = client.Routes().ReplaceDestinations(context.Background(), testRouteGUIDFixture, current.Destinations)
+	require.NoError(t, err)
+
+	_, err = client.Routes().InsertDestinations(context.Background(), testRouteGUIDFixture, current.Destinations)
+	require.NoError(t, err)
+
+	_, err = client.Routes().ReplaceDestinations(context.Background(), testRouteGUIDFixture, nil)
+	require.NoError(t, err)
+
+	const sent = `{"destinations": [{
+		"app": {"guid": "app-1", "process": {"type": "web"}}, "port": 8080, "protocol": "http1"
+	}]}`
+
+	require.Len(t, bodies, 3)
+	assert.JSONEq(t, sent, bodies[0])
+	assert.JSONEq(t, sent, bodies[1])
+	assert.JSONEq(t, `{"destinations": []}`, bodies[2])
 }
