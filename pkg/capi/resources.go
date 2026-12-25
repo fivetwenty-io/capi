@@ -116,8 +116,10 @@ type Organization struct {
 
 // OrganizationCreateRequest represents a request to create an organization.
 type OrganizationCreateRequest struct {
-	Name     string    `json:"name"               yaml:"name"`
-	Metadata *Metadata `json:"metadata,omitempty" yaml:"metadata,omitempty"`
+	Name string `json:"name" yaml:"name"`
+	// Suspended optionally creates the organization in a suspended state.
+	Suspended *bool     `json:"suspended,omitempty" yaml:"suspended,omitempty"`
+	Metadata  *Metadata `json:"metadata,omitempty"  yaml:"metadata,omitempty"`
 }
 
 // OrganizationUpdateRequest represents a request to update an organization.
@@ -161,7 +163,7 @@ type SpaceCreateRequest struct {
 	// Name is the space name (unique within an organization).
 	Name string `json:"name" yaml:"name"`
 	// Relationships must include an Organization relationship.
-	Relationships SpaceRelationships `json:"relationships" yaml:"relationships"`
+	Relationships SpaceCreateRelationships `json:"relationships" yaml:"relationships"`
 	// Suspended optionally creates the space in a suspended state
 	// (CF v3 3.224.0; admin only).
 	Suspended *bool `json:"suspended,omitempty" yaml:"suspended,omitempty"`
@@ -179,6 +181,12 @@ type SpaceUpdateRequest struct {
 	Suspended *bool `json:"suspended,omitempty" yaml:"suspended,omitempty"`
 	// Metadata updates labels/annotations; nil leaves it unchanged.
 	Metadata *Metadata `json:"metadata,omitempty" yaml:"metadata,omitempty"`
+}
+
+// SpaceCreateRelationships holds the relationships of a new space. Apply a
+// space quota after the space exists.
+type SpaceCreateRelationships struct {
+	Organization Relationship `json:"organization" yaml:"organization"`
 }
 
 // SpaceRelationships represents space relationships.

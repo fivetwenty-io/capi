@@ -222,10 +222,10 @@ params := capi.NewQueryParams().WithFilter("organization_guids", "org-guid")
 spaces, err := client.Spaces().List(ctx, params)
 
 // Create space
-createReq := &capi.SpaceCreate{
+createReq := &capi.SpaceCreateRequest{
     Name: "dev-space",
-    Relationships: &capi.SpaceRelationships{
-        Organization: &capi.Relationship{Data: &capi.RelationshipData{GUID: "org-guid"}},
+    Relationships: capi.SpaceCreateRelationships{
+        Organization: capi.Relationship{Data: &capi.RelationshipData{GUID: "org-guid"}},
     },
 }
 space, err := client.Spaces().Create(ctx, createReq)

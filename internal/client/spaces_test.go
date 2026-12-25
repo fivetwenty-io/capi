@@ -49,7 +49,7 @@ func TestSpacesClient_Create(t *testing.T) {
 
 	space, err := c.Spaces().Create(context.Background(), &capi.SpaceCreateRequest{
 		Name: testSpaceNameFixture,
-		Relationships: capi.SpaceRelationships{
+		Relationships: capi.SpaceCreateRelationships{
 			Organization: capi.Relationship{
 				Data: &capi.RelationshipData{GUID: testOrgGUID},
 			},
@@ -555,7 +555,7 @@ func TestSpacesClient_SuspendedField(t *testing.T) {
 
 	space, err := client.Spaces().Create(context.Background(), &capi.SpaceCreateRequest{
 		Name: "dev",
-		Relationships: capi.SpaceRelationships{
+		Relationships: capi.SpaceCreateRelationships{
 			Organization: capi.Relationship{Data: &capi.RelationshipData{GUID: testOrgGUID}},
 		},
 		Suspended: boolPtr(true),
@@ -606,4 +606,24 @@ func TestSpacesClient_GetFeatures_List(t *testing.T) {
 	assert.Equal(t, "ssh", features.Resources[0].Name)
 	assert.True(t, features.SSHEnabled())
 	assert.False(t, (&capi.SpaceFeatures{}).SSHEnabled())
+}
+
+func TestSpacesClient_Create_Body(t *testing.T) {
+	t.Parallel()
+
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodPost,
+		uri:    "/v3/spaces",
+		body:   `{"name":"dev","relationships":{"organization":{"data":{"guid":"org-guid"}}}}`,
+		status: http.StatusCreated,
+		reply:  `{"guid":"space-guid"}`,
+	})
+
+	_, err := client.Spaces().Create(context.Background(), &capi.SpaceCreateRequest{
+		Name: "dev",
+		Relationships: capi.SpaceCreateRelationships{
+			Organization: capi.Relationship{Data: &capi.RelationshipData{GUID: "org-guid"}},
+		},
+	})
+	require.NoError(t, err)
 }

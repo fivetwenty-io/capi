@@ -420,7 +420,7 @@ func newSpacesCreateCommand() *cobra.Command {
 
 			createReq := &capi.SpaceCreateRequest{
 				Name: name,
-				Relationships: capi.SpaceRelationships{
+				Relationships: capi.SpaceCreateRelationships{
 					Organization: capi.Relationship{
 						Data: &capi.RelationshipData{GUID: orgGUID},
 					},

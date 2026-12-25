@@ -269,3 +269,23 @@ func TestOrganizationsClient_SetDefaultIsolationSegment_Unassign(t *testing.T) {
 	assert.Nil(t, rel.Data)
 	assert.JSONEq(t, `{"data":null}`, rawBody)
 }
+
+func TestOrganizationsClient_Create_Suspended(t *testing.T) {
+	t.Parallel()
+
+	suspended := true
+
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodPost,
+		uri:    "/v3/organizations",
+		body:   `{"name":"acme","suspended":true}`,
+		status: http.StatusCreated,
+		reply:  `{"guid":"org-guid","name":"acme","suspended":true}`,
+	})
+
+	_, err := client.Organizations().Create(context.Background(), &capi.OrganizationCreateRequest{
+		Name:      "acme",
+		Suspended: &suspended,
+	})
+	require.NoError(t, err)
+}
