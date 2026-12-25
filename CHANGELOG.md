@@ -7,6 +7,182 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.240.1] - 2026-12-24
+
+Adds the CF API endpoints the client was missing and corrects request and
+response types that did not match what the API sends or accepts. Many of
+these corrections change the Go API, and each one is marked
+**Breaking:**. The CF API version this release targets is unchanged at
+3.240.0.
+
+### Added
+
+- App-scoped process methods: `Processes().ListForApp`, `GetForApp`,
+  `UpdateForApp`, `ScaleForApp`, `GetStatsForApp`, and
+  `TerminateInstanceForApp`. They address a process by its app and type,
+  so callers no longer need to look up the process GUID first.
+- `Sidecars().CreateForApp` and `ListForApp` are new, with matching
+  `capi sidecars` commands for creating a sidecar and listing an app's
+  sidecars.
+- `Packages().ListForApp` lists the packages of an app.
+- `ServiceInstances().GetPermissions` and `GetSharedSpacesUsageSummary` are
+  new. `ServiceInstanceSharedSpacesUsageSummary` and `SharedSpaceUsage`
+  replace the unused `ServiceInstanceUsageSummary` and
+  `ServiceInstanceUsageData`.
+- `Nullable[T]` is a new type for update fields that can be left unchanged,
+  set, or cleared. The zero value is not sent, `NewNullable(v)` sets a
+  value, and `Null[T]()` sends null.
+- `capi services update --tags ""` removes all tags.
+- `OrganizationCreateRequest.Suspended` creates an organization in a
+  suspended state.
+- `RouteDestination` decodes `CreatedAt` and `UpdatedAt`. Leave both nil
+  in requests.
+- `Info.OSBAPIVersion` reports the Open Service Broker API version.
+- **Breaking:** `Relationship` and `ToManyRelationship` decode `Links`.
+  Leave it nil in requests, because the API rejects it there. Unkeyed
+  literals need a second value, and `ToManyRelationship` no longer
+  converts directly to types such as `SecurityGroupBindRequest`, so copy
+  `Data` instead.
+- `TaskCreateRequest.User`, `BuildCreateRequest.EnvironmentVariables`,
+  `BuildUpdateRequest.Error` and `.Lifecycle`, and
+  `PackageUpdateRequest.Username` and `.Password` are new fields.
+- `ProcessStatsDetail` now decodes `InstanceGUID`, `InstanceInternalIP`,
+  `Routable`, and `LogRateLimit`.
+- `Process.ProcessInstances` holds the instances embedded by
+  `ProcessEmbedInstances`.
+- `Packages().UploadWithResources` uploads a package that reuses files the
+  platform already has. **Breaking:** other implementations of
+  `PackagesClient` must add the method.
+- `AppRelationships.CurrentDroplet` holds the current droplet of an app.
+  **Breaking:** an unkeyed `AppRelationships` literal must add the field.
+  Leave it nil in a create request.
+
+### Changed
+
+- **Breaking:** the `ProcessesClient`, `SidecarsClient`, `PackagesClient`,
+  and `ServiceInstancesClient` interfaces gained the methods listed above,
+  so other implementations, such as test stubs, must add them.
+- **Breaking:** `Routes().TransferOwnership` returns only an error, because
+  the API sends no body.
+- **Breaking:** `ServiceInstances().ListSharedSpaces` returns a
+  `*ToManyRelationship`.
+- **Breaking:** `IsolationSegments().ListSpaces` takes no query parameters
+  and returns a `*ToManyRelationship`. The API sends only space GUIDs, so
+  the old result was always empty.
+- `capi isolation-segments list-spaces` no longer has the `--all` and
+  `--per-page` flags, which did nothing.
+- **Breaking:** `SpaceQuotaClient.GetQuota` returns `*SpaceQuotaV3`. A
+  space without a quota returns an error that wraps `ErrNotFound`.
+- **Breaking:** `SpaceFeatures.SSHEnabled` is now a method, so call
+  `SSHEnabled()`. The full list is in `Resources`.
+- **Breaking:** `Data` in the shared space types is `[]RelationshipData`,
+  so list entries as `{GUID: ...}`.
+- **Breaking:** `ServiceInstanceUpdateRequest` takes `Nullable[string]`
+  for `SyslogDrainURL` and `RouteServiceURL`,
+  `*ServiceInstanceMaintenanceUpdate` for `MaintenanceInfo`, and
+  `*ServiceInstanceUpdateRelationships` for `Relationships`. Empty `Tags`
+  or `Credentials` now clear the value, and nil leaves it unchanged.
+- **Breaking:** `DomainCreateRequest.RouterGroup` is a `*RouterGroupRef`,
+  so pass `&RouterGroupRef{GUID: guid}`.
+- **Breaking:** `RouteDestinationApp.Process` is a
+  `*RouteDestinationProcess`, so set only its `Type`.
+- **Breaking:** `RouteUpdateRequest.Options` is a `*RouteOptionsUpdate`.
+  Wrap values in `NewNullable`, or use `Null` to remove an option.
+- **Breaking:** `SecurityGroupUpdateRequest.GloballyEnabled` is a
+  `*SecurityGroupGloballyEnabledUpdate` with `*bool` fields, so set only
+  the sides you want to change. An empty `Rules` slice now removes all
+  rules.
+- **Breaking:** `FeatureFlagUpdateRequest.Enabled` is a `*bool`, and
+  `CustomErrorMessage` is a `Nullable[string]`.
+- **Breaking:** organization and space quota update requests take
+  `*QuotaAppsUpdate`, `*QuotaServicesUpdate`, `*QuotaRoutesUpdate`, and
+  `*QuotaDomainsUpdate`. Wrap limits in `NewNullable`, or use `Null` to
+  remove a limit.
+- **Breaking:** `SpaceCreateRequest.Relationships` is a
+  `SpaceCreateRelationships`, which has no quota. Apply the quota after
+  creating the space.
+- **Breaking:** organization, space, and platform usage summaries share
+  the `UsageSummary` type, which replaces `UsageSummaryData` and holds all
+  eight counters. `Client.GetUsageSummary` returns
+  `*PlatformUsageSummary`. The organization and space summaries gain
+  `Links`.
+- `Links` leaves out entries that are null on the wire, so a lookup now
+  reports false for a service that is not configured.
+- **Breaking:** `AppUsageEvent` now follows the API response, with nested
+  values built from the new `UsageEvent*` types. Read the organization,
+  space, app, process, and state through those values.
+- **Breaking:** `ServiceUsageEvent` now follows the API response in the
+  same way, and `PreviousState` and `OrganizationName` are gone.
+- **Breaking:** `DeploymentCanaryStep` has `InstanceWeight` in place of
+  `Instances` and `WaitTime`.
+- **Breaking:** `DeploymentStatusDetails.LastHealthyAt` is now
+  `LastSuccessfulHealthcheck`.
+- **Breaking:** `ProcessStatsDetail.Usage` is nil when the API reports no
+  usage. `MemQuota`, `DiskQuota`, `FdsQuota`, and
+  `ProcessUsage.CPUEntitlement` are now pointers, so check them for nil.
+- **Breaking:** `ProcessUpdateRequest.Command` is a `Nullable[string]`, so
+  set it with `capi.NewNullable`, or reset it with `capi.Null[string]()`.
+  The new `User` field works the same way.
+- **Breaking:** `ProcessUpdateRequest.HealthCheck` and
+  `.ReadinessHealthCheck` use new `HealthCheckUpdate` and
+  `ReadinessHealthCheckUpdate` types. Only the fields you set are sent,
+  and each data field is `Nullable`.
+- **Breaking:** `SidecarUpdateRequest.MemoryInMB` is a `Nullable[int]`,
+  and `capi.Null[int]()` removes the limit.
+- **Breaking:** `ResourceMatch` has `Checksum.Value` and `SizeInBytes` in
+  place of `SHA1` and `Size`, and `PackageUploadRequest.Resources` uses it
+  too. Files read by `capi resource-matches create --from-file` must use
+  the `checksum.value` and `size_in_bytes` keys.
+
+### Removed
+
+- **Breaking:** the `SpaceQuota`, `AppsQuota`, `ServicesQuota`, and
+  `RoutesQuota` types are gone. Use `SpaceQuotaV3` and its parts.
+- **Breaking:** `Info.CFOnK8s` is gone, because the API never sends it.
+- **Breaking:** `AuditEventSpace.Name` and `AuditEventOrganization.Name`
+  are gone. Look up the space or organization by GUID.
+- **Breaking:** `Deployment.State` is gone. Read `Deployment.Status`
+  instead.
+- **Breaking:** `App.EnvironmentVariables` is gone. Call
+  `Apps().GetEnvVars` instead.
+- **Breaking:** `ProcessStats.Pagination` is gone, because the API never
+  sends it.
+- **Breaking:** `BuildRootfsImage` and `RunRootfsImage` on
+  `StackCreateRequest` are gone, as are the `--build-image` and
+  `--run-image` flags of the stack create command. The API ignored them.
+- **Breaking:** `DropletUpdateRequest.ProcessTypes` is gone, because
+  the API rejects it.
+- **Breaking:** `PackageResource` is gone. Use `ResourceMatch` instead.
+
+### Fixed
+
+- Transferring a route calls the endpoint that accepts the request.
+- Inserting and replacing route destinations send only the fields the API
+  accepts, so destinations read from the API can be sent back.
+- The plan visibility commands no longer crash.
+- `capi isolation-segments entitle-orgs`, `revoke-org`, and `list-spaces`,
+  `capi feature-flags list` and `update`, and `capi env-var-groups update`
+  failed on every call and now work.
+- `capi isolation-segments list-orgs` honors `--all` and `--per-page`.
+- `capi apps health-check --type none` is now rejected. It used to report
+  success without changing anything.
+- Getting, applying, and removing a space quota now call endpoints
+  that exist.
+- `DeleteUnmappedRoutes` sends `unmapped` as a query parameter.
+- Reading space features decodes the list the API sends.
+- Binding parameters are now read as a bare object.
+- **Breaking:** `RouteReservation.MatchingRoute` is a `bool`, so callers
+  read it directly. Checking route reservations no longer fails with a
+  parse error.
+- Setting one global flag on a security group no longer sends the other,
+  and creating a group with only one side bound works.
+- Updating a feature flag's error message no longer disables the flag.
+- `capi audit-events list` no longer panics on an event without a space,
+  and shows space and organization GUIDs.
+- Creating a deployment from a revision sends only the revision GUID.
+- A `Lifecycle` with nil data sends an empty object, and an empty type is
+  left out, so docker lifecycles are no longer rejected.
+
 ## [3.240.0] - 2026-12-24
 
 Targets CF API 3.240.0 (capi-release 1.255.0) and covers 3.239.0 and
