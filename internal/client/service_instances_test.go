@@ -664,3 +664,68 @@ func TestServiceInstancesClient_GetWithFields(t *testing.T) {
 	require.NotNil(t, instance.Included)
 	assert.Equal(t, testOrgName1, instance.Included.Organizations[0].GUID)
 }
+
+func TestServiceInstancesClient_Update_Body(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		request *capi.ServiceInstanceUpdateRequest
+		body    string
+	}{
+		{
+			name: "change plan and upgrade",
+			request: &capi.ServiceInstanceUpdateRequest{
+				Relationships: &capi.ServiceInstanceUpdateRelationships{
+					ServicePlan: &capi.Relationship{Data: &capi.RelationshipData{GUID: "plan-guid"}},
+				},
+				MaintenanceInfo: &capi.ServiceInstanceMaintenanceUpdate{Version: "2.0.0"},
+			},
+			body: `{"relationships":{"service_plan":{"data":{"guid":"plan-guid"}}},"maintenance_info":{"version":"2.0.0"}}`,
+		},
+		{
+			name: "clear tags, credentials, and URLs",
+			request: &capi.ServiceInstanceUpdateRequest{
+				Tags:            []string{},
+				Credentials:     map[string]any{},
+				SyslogDrainURL:  capi.Null[string](),
+				RouteServiceURL: capi.Null[string](),
+			},
+			body: `{"tags":[],"credentials":{},"syslog_drain_url":null,"route_service_url":null}`,
+		},
+		{
+			name: "set URLs",
+			request: &capi.ServiceInstanceUpdateRequest{
+				SyslogDrainURL:  capi.NewNullable("syslog://example.org"),
+				RouteServiceURL: capi.NewNullable("https://example.org"),
+			},
+			body: `{"syslog_drain_url":"syslog://example.org","route_service_url":"https://example.org"}`,
+		},
+		{
+			name:    "leave everything unchanged",
+			request: &capi.ServiceInstanceUpdateRequest{},
+			body:    `{}`,
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			client := newExpectedCallClient(t, expectedCall{
+				method: http.MethodPatch,
+				uri:    "/v3/service_instances/instance-guid",
+				body:   test.body,
+				status: http.StatusOK,
+				reply:  `{"guid":"instance-guid","maintenance_info":{"version":"2.0.0","description":"patched"}}`,
+			})
+
+			result, err := client.ServiceInstances().Update(context.Background(), testInstanceGUID, test.request)
+			require.NoError(t, err)
+
+			instance, ok := result.(*capi.ServiceInstance)
+			require.True(t, ok)
+			assert.Equal(t, "patched", instance.MaintenanceInfo.Description)
+		})
+	}
+}

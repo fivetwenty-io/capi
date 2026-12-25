@@ -1509,21 +1509,38 @@ type ServiceInstanceCreateRequest struct {
 
 // ServiceInstanceUpdateRequest represents a request to update a service instance.
 type ServiceInstanceUpdateRequest struct {
-	// Name/Tags update identification; nil zero value leaves unchanged.
-	Name *string  `json:"name,omitempty" yaml:"name,omitempty"`
-	Tags []string `json:"tags,omitempty" yaml:"tags,omitempty"`
+	// Name updates the instance name; nil leaves it unchanged.
+	Name *string `json:"name,omitempty" yaml:"name,omitempty"`
+	// Tags replaces the tags. Nil leaves them unchanged, and an empty slice
+	// removes them all.
+	Tags []string `json:"tags,omitzero" yaml:"tags,omitempty"`
 	// Parameters are passed to the broker for managed instances.
 	Parameters map[string]any `json:"parameters,omitempty" yaml:"parameters,omitempty"`
-	// Credentials, SyslogDrainURL, and RouteServiceURL apply to user-provided instances.
-	Credentials     map[string]any `json:"credentials,omitempty"       yaml:"credentials,omitempty"`
-	SyslogDrainURL  *string        `json:"syslog_drain_url,omitempty"  yaml:"syslog_drain_url,omitempty"`
-	RouteServiceURL *string        `json:"route_service_url,omitempty" yaml:"route_service_url,omitempty"`
-	// MaintenanceInfo supplies upgrade target for brokered instances.
-	MaintenanceInfo *ServiceInstanceMaintenance `json:"maintenance_info,omitempty" yaml:"maintenance_info,omitempty"`
+	// Credentials replaces the credentials of a user-provided instance. Nil
+	// leaves them unchanged, and an empty map removes them all.
+	Credentials map[string]any `json:"credentials,omitzero" yaml:"credentials,omitempty"`
+	// SyslogDrainURL and RouteServiceURL apply to user-provided instances.
+	// Null removes the URL.
+	SyslogDrainURL  Nullable[string] `json:"syslog_drain_url,omitzero"  yaml:"syslog_drain_url,omitempty"`
+	RouteServiceURL Nullable[string] `json:"route_service_url,omitzero" yaml:"route_service_url,omitempty"`
+	// MaintenanceInfo supplies the upgrade target for managed instances.
+	MaintenanceInfo *ServiceInstanceMaintenanceUpdate `json:"maintenance_info,omitempty" yaml:"maintenance_info,omitempty"`
 	// Metadata updates labels/annotations; nil leaves it unchanged.
 	Metadata *Metadata `json:"metadata,omitempty" yaml:"metadata,omitempty"`
-	// Relationships may be updated for targeted operations (rare).
-	Relationships *ServiceInstanceRelationships `json:"relationships,omitempty" yaml:"relationships,omitempty"`
+	// Relationships moves a managed instance to another service plan.
+	Relationships *ServiceInstanceUpdateRelationships `json:"relationships,omitempty" yaml:"relationships,omitempty"`
+}
+
+// ServiceInstanceMaintenanceUpdate names the maintenance version to upgrade a
+// managed service instance to.
+type ServiceInstanceMaintenanceUpdate struct {
+	Version string `json:"version" yaml:"version"`
+}
+
+// ServiceInstanceUpdateRelationships holds the one relationship of a service
+// instance that an update can change.
+type ServiceInstanceUpdateRelationships struct {
+	ServicePlan *Relationship `json:"service_plan,omitempty" yaml:"service_plan,omitempty"`
 }
 
 // ServiceInstanceParameters represents parameters for a managed service instance.

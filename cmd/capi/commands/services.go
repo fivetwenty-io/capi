@@ -955,11 +955,11 @@ func buildUserProvidedUpdateRequest(updateReq *capi.ServiceInstanceUpdateRequest
 	}
 
 	if cmd.Flags().Changed("syslog-drain-url") {
-		updateReq.SyslogDrainURL = &syslogDrainURL
+		updateReq.SyslogDrainURL = capi.NewNullable(syslogDrainURL)
 	}
 
 	if cmd.Flags().Changed("route-service-url") {
-		updateReq.RouteServiceURL = &routeServiceURL
+		updateReq.RouteServiceURL = capi.NewNullable(routeServiceURL)
 	}
 
 	return updateReq
@@ -990,7 +990,7 @@ func buildManagedServiceUpdateRequest(updateReq *capi.ServiceInstanceUpdateReque
 			return nil, fmt.Errorf("service plan '%s': %w", planName, ErrServicePlanNotFound)
 		}
 
-		updateReq.Relationships = &capi.ServiceInstanceRelationships{
+		updateReq.Relationships = &capi.ServiceInstanceUpdateRelationships{
 			ServicePlan: &capi.Relationship{
 				Data: &capi.RelationshipData{GUID: plans.Resources[0].GUID},
 			},
