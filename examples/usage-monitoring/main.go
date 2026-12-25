@@ -81,17 +81,12 @@ func listAppUsageEvents(ctx context.Context, client capi.Client) *capi.ListRespo
 			break
 		}
 
-		previousState := "N/A"
-		if event.PreviousState != nil {
-			previousState = *event.PreviousState
-		}
-
 		log.Printf("     - App: %s, State: %s -> %s, Instances: %d, Memory: %d MB\n",
-			event.AppName,
-			previousState,
-			event.State,
-			event.InstanceCount,
-			event.MemoryInMBPerInstance)
+			valueOrNA(event.App.Name),
+			valueOrNA(event.State.Previous),
+			event.State.Current,
+			event.InstanceCount.Current,
+			event.MemoryInMBPerInstance.Current)
 	}
 
 	return events
@@ -117,19 +112,28 @@ func showDetailedAppEvent(ctx context.Context, client capi.Client, events *capi.
 func printAppEventDetails(event *capi.AppUsageEvent) {
 	log.Printf("   Event Details:\n")
 	log.Printf("     GUID: %s\n", event.GUID)
-	log.Printf("     App: %s (%s)\n", event.AppName, event.AppGUID)
-	log.Printf("     Space: %s (%s)\n", event.SpaceName, event.SpaceGUID)
-	log.Printf("     Organization: %s (%s)\n", event.OrganizationName, event.OrganizationGUID)
-	log.Printf("     Process Type: %s\n", event.ProcessType)
+	log.Printf("     App: %s (%s)\n", valueOrNA(event.App.Name), valueOrNA(event.App.GUID))
+	log.Printf("     Space: %s (%s)\n", event.Space.Name, event.Space.GUID)
+	log.Printf("     Organization: %s\n", event.Organization.GUID)
+	log.Printf("     Process Type: %s\n", valueOrNA(event.Process.Type))
 	log.Printf("     Created: %s\n", event.CreatedAt.Format(time.RFC3339))
 
-	if event.BuildpackName != nil {
-		log.Printf("     Buildpack: %s\n", *event.BuildpackName)
+	if event.Buildpack.Name != nil {
+		log.Printf("     Buildpack: %s\n", *event.Buildpack.Name)
 	}
 
-	if event.TaskName != nil {
-		log.Printf("     Task: %s\n", *event.TaskName)
+	if event.Task.Name != nil {
+		log.Printf("     Task: %s\n", *event.Task.Name)
 	}
+}
+
+// valueOrNA returns the value of a field the API may send as null.
+func valueOrNA(value *string) string {
+	if value == nil {
+		return "N/A"
+	}
+
+	return *value
 }
 
 func filterAppEventsByTimeRange(ctx context.Context, client capi.Client) {

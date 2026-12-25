@@ -2031,31 +2031,63 @@ type EnvironmentVariableGroup struct {
 type AppUsageEvent struct {
 	Resource
 
-	State                         string               `json:"state"                                        yaml:"state"`
-	PreviousState                 *string              `json:"previous_state,omitempty"                     yaml:"previous_state,omitempty"`
-	MemoryInMBPerInstance         int                  `json:"memory_in_mb_per_instance"                    yaml:"memory_in_mb_per_instance"`
-	PreviousMemoryInMBPerInstance *int                 `json:"previous_memory_in_mb_per_instance,omitempty" yaml:"previous_memory_in_mb_per_instance,omitempty"`
-	InstanceCount                 int                  `json:"instance_count"                               yaml:"instance_count"`
-	PreviousInstanceCount         *int                 `json:"previous_instance_count,omitempty"            yaml:"previous_instance_count,omitempty"`
-	AppName                       string               `json:"app_name"                                     yaml:"app_name"`
-	AppGUID                       string               `json:"app_guid"                                     yaml:"app_guid"`
-	SpaceName                     string               `json:"space_name"                                   yaml:"space_name"`
-	SpaceGUID                     string               `json:"space_guid"                                   yaml:"space_guid"`
-	OrganizationName              string               `json:"organization_name"                            yaml:"organization_name"`
-	OrganizationGUID              string               `json:"organization_guid"                            yaml:"organization_guid"`
-	BuildpackName                 *string              `json:"buildpack_name,omitempty"                     yaml:"buildpack_name,omitempty"`
-	BuildpackGUID                 *string              `json:"buildpack_guid,omitempty"                     yaml:"buildpack_guid,omitempty"`
-	Package                       AppUsageEventPackage `json:"package"                                      yaml:"package"`
-	ParentAppName                 *string              `json:"parent_app_name,omitempty"                    yaml:"parent_app_name,omitempty"`
-	ParentAppGUID                 *string              `json:"parent_app_guid,omitempty"                    yaml:"parent_app_guid,omitempty"`
-	ProcessType                   string               `json:"process_type"                                 yaml:"process_type"`
-	TaskName                      *string              `json:"task_name,omitempty"                          yaml:"task_name,omitempty"`
-	TaskGUID                      *string              `json:"task_guid,omitempty"                          yaml:"task_guid,omitempty"`
+	// State is the state the app moved to and the one it left.
+	State UsageEventState `json:"state" yaml:"state"`
+	// App is the app the event belongs to.
+	App UsageEventResource `json:"app" yaml:"app"`
+	// Process is the process the event belongs to. Its GUID is nil for
+	// events that are not about a process, such as task events.
+	Process UsageEventProcess `json:"process" yaml:"process"`
+	// Space and Organization are where the app lived at the time.
+	Space        UsageEventSpace        `json:"space"        yaml:"space"`
+	Organization UsageEventOrganization `json:"organization" yaml:"organization"`
+	// Buildpack is the buildpack in use, if any.
+	Buildpack UsageEventResource `json:"buildpack" yaml:"buildpack"`
+	// Task is the task the event belongs to, if it is a task event.
+	Task UsageEventResource `json:"task" yaml:"task"`
+	// MemoryInMBPerInstance and InstanceCount carry the new and old values.
+	MemoryInMBPerInstance UsageEventCount `json:"memory_in_mb_per_instance" yaml:"memory_in_mb_per_instance"`
+	InstanceCount         UsageEventCount `json:"instance_count"            yaml:"instance_count"`
 }
 
-// AppUsageEventPackage represents package information in an app usage event.
-type AppUsageEventPackage struct {
-	State string `json:"state" yaml:"state"`
+// UsageEventState is a state change. Previous is nil when there was no
+// earlier state.
+type UsageEventState struct {
+	Current  string  `json:"current"  yaml:"current"`
+	Previous *string `json:"previous" yaml:"previous"`
+}
+
+// UsageEventCount is a number that may have changed. Previous is nil when
+// there was no earlier value.
+type UsageEventCount struct {
+	Current  int  `json:"current"  yaml:"current"`
+	Previous *int `json:"previous" yaml:"previous"`
+}
+
+// UsageEventResource names a resource a usage event refers to. Both fields
+// are nil when the event has no such resource. The resource may have been
+// deleted since the event was recorded.
+type UsageEventResource struct {
+	GUID *string `json:"guid" yaml:"guid"`
+	Name *string `json:"name" yaml:"name"`
+}
+
+// UsageEventProcess names the process a usage event refers to.
+type UsageEventProcess struct {
+	GUID *string `json:"guid" yaml:"guid"`
+	Type *string `json:"type" yaml:"type"`
+}
+
+// UsageEventSpace names the space of a usage event.
+type UsageEventSpace struct {
+	GUID string `json:"guid" yaml:"guid"`
+	Name string `json:"name" yaml:"name"`
+}
+
+// UsageEventOrganization identifies the organization of a usage event. The
+// API does not send its name.
+type UsageEventOrganization struct {
+	GUID string `json:"guid" yaml:"guid"`
 }
 
 // ServiceUsageEvent represents a service usage event.

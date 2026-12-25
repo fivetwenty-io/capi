@@ -184,18 +184,18 @@ func outputAppUsageEventsTable(events []capi.AppUsageEvent, pagination capi.Pagi
 	}
 
 	table := tablewriter.NewWriter(os.Stdout)
-	table.Header("GUID", "App Name", "Space", "Organization", "State", "Instances", "Memory MB", "Created")
+	table.Header("GUID", "App Name", "Space", "Organization GUID", "State", "Instances", "Memory MB", "Created")
 
 	for _, event := range events {
-		stateTransition := formatStateTransition(event.PreviousState, event.State)
+		stateTransition := formatStateTransition(event.State.Previous, event.State.Current)
 		_ = table.Append(
 			event.GUID,
-			event.AppName,
-			event.SpaceName,
-			event.OrganizationName,
+			stringOrNotAvailable(event.App.Name),
+			event.Space.Name,
+			event.Organization.GUID,
 			stateTransition,
-			strconv.Itoa(event.InstanceCount),
-			strconv.Itoa(event.MemoryInMBPerInstance),
+			strconv.Itoa(event.InstanceCount.Current),
+			strconv.Itoa(event.MemoryInMBPerInstance.Current),
 			event.CreatedAt.Format(TimeFormatDisplay),
 		)
 	}
@@ -207,6 +207,21 @@ func outputAppUsageEventsTable(events []capi.AppUsageEvent, pagination capi.Pagi
 	}
 
 	return nil
+}
+
+func stringOrNotAvailable(value *string) string {
+	if value == nil {
+		return NotAvailable
+	}
+
+	return *value
+}
+
+// printOptional prints a labeled line when there is a value.
+func printOptional(label string, value *string) {
+	if value != nil {
+		_, _ = fmt.Fprintf(os.Stdout, "  %s: %s\n", label, *value)
+	}
 }
 
 func formatStateTransition(previousState *string, currentState string) string {
@@ -301,38 +316,35 @@ func printAppUsageEventHeader(event *capi.AppUsageEvent) {
 
 func printAppUsageEventAppInfo(event *capi.AppUsageEvent) {
 	_, _ = os.Stdout.WriteString("Application Information:\n")
-	_, _ = fmt.Fprintf(os.Stdout, "  App Name: %s\n", event.AppName)
-	_, _ = fmt.Fprintf(os.Stdout, "  App GUID: %s\n", event.AppGUID)
-	_, _ = fmt.Fprintf(os.Stdout, "  Space Name: %s\n", event.SpaceName)
-	_, _ = fmt.Fprintf(os.Stdout, "  Space GUID: %s\n", event.SpaceGUID)
-	_, _ = fmt.Fprintf(os.Stdout, "  Organization Name: %s\n", event.OrganizationName)
-	_, _ = fmt.Fprintf(os.Stdout, "  Organization GUID: %s\n", event.OrganizationGUID)
+
+	printOptional("App Name", event.App.Name)
+	printOptional("App GUID", event.App.GUID)
+	_, _ = fmt.Fprintf(os.Stdout, "  Space Name: %s\n", event.Space.Name)
+	_, _ = fmt.Fprintf(os.Stdout, "  Space GUID: %s\n", event.Space.GUID)
+	_, _ = fmt.Fprintf(os.Stdout, "  Organization GUID: %s\n", event.Organization.GUID)
 	_, _ = os.Stdout.WriteString("\n")
 }
 
 func printAppUsageEventStateInfo(event *capi.AppUsageEvent) {
 	_, _ = os.Stdout.WriteString("State Information:\n")
-	_, _ = fmt.Fprintf(os.Stdout, "  Current State: %s\n", event.State)
-
-	if event.PreviousState != nil {
-		_, _ = fmt.Fprintf(os.Stdout, "  Previous State: %s\n", *event.PreviousState)
-	}
+	_, _ = fmt.Fprintf(os.Stdout, "  Current State: %s\n", event.State.Current)
+	printOptional("Previous State", event.State.Previous)
 
 	_, _ = os.Stdout.WriteString("\n")
 }
 
 func printAppUsageEventResourceUsage(event *capi.AppUsageEvent) {
 	_, _ = os.Stdout.WriteString("Resource Usage:\n")
-	_, _ = fmt.Fprintf(os.Stdout, "  Instance Count: %d\n", event.InstanceCount)
+	_, _ = fmt.Fprintf(os.Stdout, "  Instance Count: %d\n", event.InstanceCount.Current)
 
-	if event.PreviousInstanceCount != nil {
-		_, _ = fmt.Fprintf(os.Stdout, "  Previous Instance Count: %d\n", *event.PreviousInstanceCount)
+	if event.InstanceCount.Previous != nil {
+		_, _ = fmt.Fprintf(os.Stdout, "  Previous Instance Count: %d\n", *event.InstanceCount.Previous)
 	}
 
-	_, _ = fmt.Fprintf(os.Stdout, "  Memory per Instance: %d MB\n", event.MemoryInMBPerInstance)
+	_, _ = fmt.Fprintf(os.Stdout, "  Memory per Instance: %d MB\n", event.MemoryInMBPerInstance.Current)
 
-	if event.PreviousMemoryInMBPerInstance != nil {
-		_, _ = fmt.Fprintf(os.Stdout, "  Previous Memory per Instance: %d MB\n", *event.PreviousMemoryInMBPerInstance)
+	if event.MemoryInMBPerInstance.Previous != nil {
+		_, _ = fmt.Fprintf(os.Stdout, "  Previous Memory per Instance: %d MB\n", *event.MemoryInMBPerInstance.Previous)
 	}
 
 	_, _ = os.Stdout.WriteString("\n")
@@ -341,37 +353,19 @@ func printAppUsageEventResourceUsage(event *capi.AppUsageEvent) {
 func printAppUsageEventBuildInfo(event *capi.AppUsageEvent) {
 	_, _ = os.Stdout.WriteString("Build Information:\n")
 
-	if event.BuildpackName != nil {
-		_, _ = fmt.Fprintf(os.Stdout, "  Buildpack Name: %s\n", *event.BuildpackName)
-	}
+	printOptional("Buildpack Name", event.Buildpack.Name)
+	printOptional("Buildpack GUID", event.Buildpack.GUID)
 
-	if event.BuildpackGUID != nil {
-		_, _ = fmt.Fprintf(os.Stdout, "  Buildpack GUID: %s\n", *event.BuildpackGUID)
-	}
-
-	_, _ = fmt.Fprintf(os.Stdout, "  Package State: %s\n", event.Package.State)
 	_, _ = os.Stdout.WriteString("\n")
 }
 
 func printAppUsageEventProcessInfo(event *capi.AppUsageEvent) {
 	_, _ = os.Stdout.WriteString("Process Information:\n")
-	_, _ = fmt.Fprintf(os.Stdout, "  Process Type: %s\n", event.ProcessType)
 
-	if event.TaskName != nil {
-		_, _ = fmt.Fprintf(os.Stdout, "  Task Name: %s\n", *event.TaskName)
-	}
-
-	if event.TaskGUID != nil {
-		_, _ = fmt.Fprintf(os.Stdout, "  Task GUID: %s\n", *event.TaskGUID)
-	}
-
-	if event.ParentAppName != nil {
-		_, _ = fmt.Fprintf(os.Stdout, "  Parent App Name: %s\n", *event.ParentAppName)
-	}
-
-	if event.ParentAppGUID != nil {
-		_, _ = fmt.Fprintf(os.Stdout, "  Parent App GUID: %s\n", *event.ParentAppGUID)
-	}
+	printOptional("Process Type", event.Process.Type)
+	printOptional("Process GUID", event.Process.GUID)
+	printOptional("Task Name", event.Task.Name)
+	printOptional("Task GUID", event.Task.GUID)
 }
 
 func newAppUsageEventsPurgeReseedCommand() *cobra.Command {

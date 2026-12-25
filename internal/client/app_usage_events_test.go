@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
-	"time"
 
 	. "github.com/fivetwenty-io/capi/v3/internal/client"
 	"github.com/fivetwenty-io/capi/v3/pkg/capi"
@@ -14,75 +13,47 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func createTestAppUsageEvent() capi.AppUsageEvent {
-	previousState := testStateStopped
-	previousInstanceCount := 1
-	previousMemoryInMB := 256
-	buildpackName := "nodejs_buildpack"
-	buildpackGUID := testBuildpackGUID
-	taskName := testMigrateTaskName
-	taskGUID := "task-guid"
-	parentAppName := "parent-app"
-	parentAppGUID := "parent-app-guid"
-
-	return capi.AppUsageEvent{
-		Resource: capi.Resource{
-			GUID:      testEventGUID,
-			CreatedAt: time.Now(),
-			UpdatedAt: time.Now(),
-		},
-		State:                         testStateStarted,
-		PreviousState:                 &previousState,
-		InstanceCount:                 2,
-		PreviousInstanceCount:         &previousInstanceCount,
-		MemoryInMBPerInstance:         512,
-		PreviousMemoryInMBPerInstance: &previousMemoryInMB,
-		AppName:                       testAppNameFixture,
-		AppGUID:                       testAppGUID,
-		SpaceName:                     testSpaceNameFixture,
-		SpaceGUID:                     testSpaceGUID,
-		OrganizationName:              testOrgNameFixture,
-		OrganizationGUID:              testOrgGUID,
-		BuildpackName:                 &buildpackName,
-		BuildpackGUID:                 &buildpackGUID,
-		ProcessType:                   testWebProcessType,
-		TaskName:                      &taskName,
-		TaskGUID:                      &taskGUID,
-		ParentAppName:                 &parentAppName,
-		ParentAppGUID:                 &parentAppGUID,
-		Package: capi.AppUsageEventPackage{
-			State: testStateReady,
-		},
-	}
-}
+// appUsageEventReply is an event as the Cloud Controller presents it.
+const appUsageEventReply = `{
+	"guid":"event-guid","created_at":"2026-01-02T03:04:05Z","updated_at":"2026-01-02T03:04:05Z",
+	"state":{"current":"STARTED","previous":"STOPPED"},
+	"app":{"guid":"app-guid","name":"my-app"},
+	"process":{"guid":null,"type":"web"},
+	"space":{"guid":"space-guid","name":"my-space"},
+	"organization":{"guid":"org-guid"},
+	"buildpack":{"guid":"buildpack-guid","name":"nodejs_buildpack"},
+	"task":{"guid":null,"name":null},
+	"memory_in_mb_per_instance":{"current":512,"previous":256},
+	"instance_count":{"current":2,"previous":null},
+	"links":{"self":{"href":"https://api.example.org/v3/app_usage_events/event-guid"}}
+}`
 
 func TestAppUsageEventsClient_Get(t *testing.T) {
 	t.Parallel()
 
-	event := createTestAppUsageEvent()
-
-	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		assert.Equal(t, "/v3/app_usage_events/event-guid", request.URL.Path)
-		assert.Equal(t, http.MethodGet, request.Method)
-
-		assert.NoError(t, json.NewEncoder(writer).Encode(event))
-	}))
-	defer server.Close()
-
-	client, err := New(context.Background(), &capi.Config{APIEndpoint: server.URL})
-	require.NoError(t, err)
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodGet,
+		uri:    "/v3/app_usage_events/event-guid",
+		status: http.StatusOK,
+		reply:  appUsageEventReply,
+	})
 
 	result, err := client.AppUsageEvents().Get(context.Background(), testEventGUID)
 	require.NoError(t, err)
 	assert.Equal(t, testEventGUID, result.GUID)
-	assert.Equal(t, testStateStarted, result.State)
-	assert.Equal(t, testStateStopped, *result.PreviousState)
-	assert.Equal(t, 2, result.InstanceCount)
-	assert.Equal(t, 1, *result.PreviousInstanceCount)
-	assert.Equal(t, 512, result.MemoryInMBPerInstance)
-	assert.Equal(t, 256, *result.PreviousMemoryInMBPerInstance)
-	assert.Equal(t, testAppNameFixture, result.AppName)
-	assert.Equal(t, "nodejs_buildpack", *result.BuildpackName)
+	assert.Equal(t, testStateStarted, result.State.Current)
+	assert.Equal(t, testStateStopped, *result.State.Previous)
+	assert.Equal(t, "my-app", *result.App.Name)
+	assert.Nil(t, result.Process.GUID)
+	assert.Equal(t, "web", *result.Process.Type)
+	assert.Equal(t, "my-space", result.Space.Name)
+	assert.Equal(t, "org-guid", result.Organization.GUID)
+	assert.Equal(t, "nodejs_buildpack", *result.Buildpack.Name)
+	assert.Nil(t, result.Task.GUID)
+	assert.Equal(t, 512, result.MemoryInMBPerInstance.Current)
+	assert.Equal(t, 256, *result.MemoryInMBPerInstance.Previous)
+	assert.Equal(t, 2, result.InstanceCount.Current)
+	assert.Nil(t, result.InstanceCount.Previous)
 }
 
 func TestAppUsageEventsClient_List(t *testing.T) {
@@ -101,30 +72,12 @@ func TestAppUsageEventsClient_List(t *testing.T) {
 			},
 			Resources: []capi.AppUsageEvent{
 				{
-					Resource:              capi.Resource{GUID: "event-1"},
-					State:                 testStateStarted,
-					InstanceCount:         1,
-					MemoryInMBPerInstance: 256,
-					AppName:               testAppGUID1,
-					AppGUID:               "app-guid-1",
-					SpaceName:             testSpaceName1,
-					SpaceGUID:             testSpaceGUID1,
-					OrganizationName:      testOrgName1,
-					OrganizationGUID:      testOrgGUID1,
-					ProcessType:           testWebProcessType,
+					Resource: capi.Resource{GUID: "event-1"},
+					State:    capi.UsageEventState{Current: testStateStarted},
 				},
 				{
-					Resource:              capi.Resource{GUID: "event-2"},
-					State:                 testStateStopped,
-					InstanceCount:         0,
-					MemoryInMBPerInstance: 512,
-					AppName:               testAppGUID2,
-					AppGUID:               "app-guid-2",
-					SpaceName:             testSpaceName2,
-					SpaceGUID:             testSpaceGUID2,
-					OrganizationName:      testOrgName2,
-					OrganizationGUID:      testOrgGUID2,
-					ProcessType:           testWorkerProcessType,
+					Resource: capi.Resource{GUID: "event-2"},
+					State:    capi.UsageEventState{Current: testStateStopped},
 				},
 			},
 		}
@@ -143,8 +96,8 @@ func TestAppUsageEventsClient_List(t *testing.T) {
 	assert.Len(t, result.Resources, 2)
 	assert.Equal(t, "event-1", result.Resources[0].GUID)
 	assert.Equal(t, "event-2", result.Resources[1].GUID)
-	assert.Equal(t, testStateStarted, result.Resources[0].State)
-	assert.Equal(t, testStateStopped, result.Resources[1].State)
+	assert.Equal(t, testStateStarted, result.Resources[0].State.Current)
+	assert.Equal(t, testStateStopped, result.Resources[1].State.Current)
 }
 
 func TestAppUsageEventsClient_PurgeAndReseed(t *testing.T) {
