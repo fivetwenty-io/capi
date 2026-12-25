@@ -21,11 +21,9 @@ type AppCRUDClient interface {
 
 // AppLifecycleClient provides app lifecycle operations.
 //
-// start/stop/restart/restage all POST to /v3/apps/{guid}/actions/{action}
-// which CF v3 treats as async: 202 + Location → /v3/jobs/{jobGuid}.
-// Each method returns a Job with GUID populated from the Location
-// header; callers poll via Jobs().Get / Jobs().PollUntilComplete for
-// terminal state.
+// Each method returns the app with its new desired state. The instances
+// start or stop afterwards, so read Processes().GetStatsForApp to follow
+// them.
 //
 // Restage is deliberately absent: CF v3 has no /v3/apps/{guid}/actions/restage
 // endpoint — restage was replaced by the builds resource (see v3 API docs).
@@ -33,9 +31,9 @@ type AppCRUDClient interface {
 // Builds.Create → poll Builds.Get → Apps.Stop → Apps.SetCurrentDroplet →
 // Apps.Start. The cf-cli `shared.AppStager` is the reference composition.
 type AppLifecycleClient interface {
-	Start(ctx context.Context, guid string) (*Job, error)
-	Stop(ctx context.Context, guid string) (*Job, error)
-	Restart(ctx context.Context, guid string) (*Job, error)
+	Start(ctx context.Context, guid string) (*App, error)
+	Stop(ctx context.Context, guid string) (*App, error)
+	Restart(ctx context.Context, guid string) (*App, error)
 }
 
 // AppEnvironmentClient provides app environment operations.
@@ -409,10 +407,10 @@ type ProcessesClient interface {
 	Get(ctx context.Context, guid string, opts ...ProcessGetOption) (*Process, error)
 	List(ctx context.Context, params *QueryParams, opts ...ProcessListOption) (*ListResponse[Process], error)
 	Update(ctx context.Context, guid string, request *ProcessUpdateRequest) (*Process, error)
-	// Scale adjusts instances/memory/disk/log rate for a process. CF v3
-	// responds 202 + Location → /v3/jobs/{jobGuid}; the returned Job has
-	// its GUID populated from that header. Callers poll via Jobs().Get.
-	Scale(ctx context.Context, guid string, request *ProcessScaleRequest) (*Job, error)
+	// Scale adjusts the instances, memory, disk, or log rate limit of a
+	// process and returns the updated process. The instances change
+	// afterwards, so read GetStats to follow them.
+	Scale(ctx context.Context, guid string, request *ProcessScaleRequest) (*Process, error)
 	GetStats(ctx context.Context, guid string) (*ProcessStats, error)
 	ListInstances(ctx context.Context, guid string) (*ListResponse[ProcessInstance], error)
 	TerminateInstance(ctx context.Context, guid string, index int) error

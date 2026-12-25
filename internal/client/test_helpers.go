@@ -338,7 +338,7 @@ type TestAppActionOperation struct {
 	Name          string
 	Action        string
 	ExpectedState string
-	ActionFunc    func(*Client) func(context.Context, string) (*capi.Job, error)
+	ActionFunc    func(*Client) func(context.Context, string) (*capi.App, error)
 }
 
 // RunAppActionTests runs a series of app action tests.
@@ -350,8 +350,10 @@ func RunAppActionTests(t *testing.T, tests []TestAppActionOperation) {
 			server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 				assert.Equal(t, "/v3/apps/app-guid/actions/"+testCase.Action, request.URL.Path)
 				assert.Equal(t, "POST", request.Method)
-				writer.Header().Set("Location", "/v3/jobs/test-job-guid")
-				writer.WriteHeader(http.StatusAccepted)
+				assert.NoError(t, json.NewEncoder(writer).Encode(capi.App{
+					Resource: capi.Resource{GUID: "app-guid"},
+					State:    testCase.ExpectedState,
+				}))
 			}))
 			defer server.Close()
 
@@ -359,10 +361,10 @@ func RunAppActionTests(t *testing.T, tests []TestAppActionOperation) {
 			require.NoError(t, err)
 
 			actionFunc := testCase.ActionFunc(client)
-			job, err := actionFunc(context.Background(), "app-guid")
+			app, err := actionFunc(context.Background(), "app-guid")
 			require.NoError(t, err)
-			require.NotNil(t, job)
-			assert.Equal(t, "test-job-guid", job.GUID)
+			assert.Equal(t, "app-guid", app.GUID)
+			assert.Equal(t, testCase.ExpectedState, app.State)
 		})
 	}
 }

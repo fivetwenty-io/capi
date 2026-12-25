@@ -41,7 +41,16 @@ type fakeClient struct {
 	envVarGroups      capi.EnvironmentVariableGroupsClient
 	organizations     capi.OrganizationsClient
 	serviceInstances  capi.ServiceInstancesClient
+	apps              capi.AppsClient
+	processes         capi.ProcessesClient
+	auditEvents       capi.AuditEventsClient
 }
+
+func (f *fakeClient) Apps() capi.AppsClient { return f.apps }
+
+func (f *fakeClient) Processes() capi.ProcessesClient { return f.processes }
+
+func (f *fakeClient) AuditEvents() capi.AuditEventsClient { return f.auditEvents }
 
 func (f *fakeClient) FeatureFlags() capi.FeatureFlagsClient { return f.featureFlags }
 

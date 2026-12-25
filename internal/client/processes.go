@@ -62,15 +62,9 @@ func (c *ProcessesClient) UpdateForApp(ctx context.Context, appGUID string, proc
 	return c.update(ctx, appProcessPath(appGUID, processType), request)
 }
 
-// Scale adjusts the instances, memory, disk, or log rate limit of a process.
-//
-// POST /v3/processes/{guid}/actions/scale is async on modern CF v3
-// (202 + Location → /v3/jobs/{jobGuid}) and was synchronous on older
-// versions (200 + updated Process body). We support both for forward-
-// and backward-compatibility, matching AppsClient.postActionJob:
-// Location header present → return *Job with extracted GUID; absent →
-// return (nil, nil) signaling "action complete, no job to poll".
-func (c *ProcessesClient) Scale(ctx context.Context, guid string, request *capi.ProcessScaleRequest) (*capi.Job, error) {
+// Scale adjusts the instances, memory, disk, or log rate limit of a process
+// and returns the updated process.
+func (c *ProcessesClient) Scale(ctx context.Context, guid string, request *capi.ProcessScaleRequest) (*capi.Process, error) {
 	path := fmt.Sprintf("/v3/processes/%s/actions/scale", guid)
 
 	resp, err := c.httpClient.Post(ctx, path, request)
@@ -78,7 +72,7 @@ func (c *ProcessesClient) Scale(ctx context.Context, guid string, request *capi.
 		return nil, fmt.Errorf("scaling process: %w", err)
 	}
 
-	return jobFromOptionalLocation(resp, "scaling process")
+	return decodeProcess(resp)
 }
 
 // ScaleForApp scales an app's process, addressed by its type, and returns

@@ -224,7 +224,7 @@ func TestAppsClient_ActionMethods(t *testing.T) {
 			Name:          "Start",
 			Action:        "start",
 			ExpectedState: testStateStarted,
-			ActionFunc: func(c *Client) func(context.Context, string) (*capi.Job, error) {
+			ActionFunc: func(c *Client) func(context.Context, string) (*capi.App, error) {
 				return c.Apps().Start
 			},
 		},
@@ -232,7 +232,7 @@ func TestAppsClient_ActionMethods(t *testing.T) {
 			Name:          "Stop",
 			Action:        "stop",
 			ExpectedState: testStateStopped,
-			ActionFunc: func(c *Client) func(context.Context, string) (*capi.Job, error) {
+			ActionFunc: func(c *Client) func(context.Context, string) (*capi.App, error) {
 				return c.Apps().Stop
 			},
 		},
@@ -240,7 +240,7 @@ func TestAppsClient_ActionMethods(t *testing.T) {
 			Name:          "Restart",
 			Action:        "restart",
 			ExpectedState: testStateStarted,
-			ActionFunc: func(c *Client) func(context.Context, string) (*capi.Job, error) {
+			ActionFunc: func(c *Client) func(context.Context, string) (*capi.App, error) {
 				return c.Apps().Restart
 			},
 		},

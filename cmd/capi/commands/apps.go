@@ -339,13 +339,12 @@ func newAppsStartCommand() *cobra.Command {
 				return err
 			}
 
-			// Start application — CF v3 /actions/start returns a job.
-			job, err := client.Apps().Start(ctx, appGUID)
+			_, err = client.Apps().Start(ctx, appGUID)
 			if err != nil {
 				return fmt.Errorf("failed to start application: %w", err)
 			}
 
-			_, _ = fmt.Fprintf(os.Stdout, "Queued start of application '%s' (job %s)\n", appName, job.GUID)
+			_, _ = fmt.Fprintf(os.Stdout, "Started application '%s'\n", appName)
 
 			return nil
 		},
@@ -374,13 +373,12 @@ func newAppsStopCommand() *cobra.Command {
 				return err
 			}
 
-			// Stop application — CF v3 /actions/stop returns a job.
-			job, err := client.Apps().Stop(ctx, appGUID)
+			_, err = client.Apps().Stop(ctx, appGUID)
 			if err != nil {
 				return fmt.Errorf("failed to stop application: %w", err)
 			}
 
-			_, _ = fmt.Fprintf(os.Stdout, "Queued stop of application '%s' (job %s)\n", appName, job.GUID)
+			_, _ = fmt.Fprintf(os.Stdout, "Stopped application '%s'\n", appName)
 
 			return nil
 		},
@@ -409,13 +407,12 @@ func newAppsRestartCommand() *cobra.Command {
 				return err
 			}
 
-			// Restart application — CF v3 /actions/restart returns a job.
-			job, err := client.Apps().Restart(ctx, appGUID)
+			_, err = client.Apps().Restart(ctx, appGUID)
 			if err != nil {
 				return fmt.Errorf("failed to restart application: %w", err)
 			}
 
-			_, _ = fmt.Fprintf(os.Stdout, "Queued restart of application '%s' (job %s)\n", appName, job.GUID)
+			_, _ = fmt.Fprintf(os.Stdout, "Restarted application '%s'\n", appName)
 
 			return nil
 		},
@@ -524,20 +521,15 @@ func runAppsScale(params *appsScaleParams) error {
 
 	scaleReq := buildScaleRequest(params)
 	if isScaleRequestEmpty(scaleReq) {
-		return outputCurrentScale(appName, appGUID, targetProcess)
+		return outputProcessScale(appName, appGUID, targetProcess, "Current scale")
 	}
 
-	// Scale is async (202 + job). We log the queued job and report the
-	// current scale targets back to the user; callers that need terminal
-	// state should poll Jobs().Get(job.GUID).
-	job, err := client.Processes().Scale(ctx, targetProcess.GUID, scaleReq)
+	scaledProcess, err := client.Processes().Scale(ctx, targetProcess.GUID, scaleReq)
 	if err != nil {
 		return fmt.Errorf("failed to scale application: %w", err)
 	}
 
-	_, _ = fmt.Fprintf(os.Stdout, "Queued scale of application '%s' process '%s' (job %s)\n", appName, targetProcess.Type, job.GUID)
-
-	return outputScaledResult(appName, appGUID, targetProcess, scaleReq)
+	return outputProcessScale(appName, appGUID, scaledProcess, "New scale")
 }
 
 func findTargetProcess(ctx context.Context, client capi.Client, appGUID, appName, processType string) (*capi.Process, error) {
@@ -583,7 +575,7 @@ func isScaleRequestEmpty(scaleReq *capi.ProcessScaleRequest) bool {
 	return scaleReq.Instances == nil && scaleReq.MemoryInMB == nil && scaleReq.DiskInMB == nil
 }
 
-func outputCurrentScale(appName, appGUID string, process *capi.Process) error {
+func outputProcessScale(appName, appGUID string, process *capi.Process, label string) error {
 	info := scaleInfo{
 		AppName:     appName,
 		AppGUID:     appGUID,
@@ -593,36 +585,7 @@ func outputCurrentScale(appName, appGUID string, process *capi.Process) error {
 		DiskMB:      process.DiskInMB,
 	}
 
-	return outputScaleInfo(info, fmt.Sprintf("Current scale for application '%s' process '%s':", appName, process.Type))
-}
-
-func outputScaledResult(appName, appGUID string, process *capi.Process, scaleReq *capi.ProcessScaleRequest) error {
-	// The returned job doesn't carry process fields, so we echo back the
-	// requested scale (falling back to current values for fields that
-	// weren't in the request). The queued-job line is printed separately
-	// by the caller so operators see the async nature of the call.
-	info := scaleInfo{
-		AppName:     appName,
-		AppGUID:     appGUID,
-		ProcessType: process.Type,
-		Instances:   process.Instances,
-		MemoryMB:    process.MemoryInMB,
-		DiskMB:      process.DiskInMB,
-	}
-
-	if scaleReq.Instances != nil {
-		info.Instances = *scaleReq.Instances
-	}
-
-	if scaleReq.MemoryInMB != nil {
-		info.MemoryMB = *scaleReq.MemoryInMB
-	}
-
-	if scaleReq.DiskInMB != nil {
-		info.DiskMB = *scaleReq.DiskInMB
-	}
-
-	return outputScaleInfo(info, fmt.Sprintf("Requested scale for application '%s' process '%s':", appName, process.Type))
+	return outputScaleInfo(info, fmt.Sprintf("%s for application '%s' process '%s':", label, appName, process.Type))
 }
 
 func outputScaleInfo(info scaleInfo, tableTitle string) error {

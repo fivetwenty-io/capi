@@ -202,14 +202,12 @@ func scaleApplicationExample(client capi.Client, ctx context.Context, processes 
 
 	scaleReq := buildScaleRequest()
 
-	// Scale is async — returns a job whose GUID we log. Callers that need
-	// terminal state should poll Jobs().Get.
-	job, err := client.Processes().Scale(ctx, webProcess.GUID, scaleReq)
+	process, err := client.Processes().Scale(ctx, webProcess.GUID, scaleReq)
 	if err != nil {
 		log.Fatalf("Failed to scale process: %v", err)
 	}
 
-	log.Printf("Queued scale of %s process (job %s)\n", webProcess.Type, job.GUID)
+	log.Printf("Scaled %s process to %d instances\n", process.Type, process.Instances)
 }
 
 func buildScaleRequest() *capi.ProcessScaleRequest {
@@ -326,25 +324,22 @@ func startStopApplicationExample(client capi.Client, ctx context.Context, app *c
 func startApplicationExample(client capi.Client, ctx context.Context, app *capi.App) {
 	log.Println("=== Starting Application ===")
 
-	// CF v3 /actions/start is async — returns a job whose GUID we can
-	// poll for terminal state. For the example we just log it and fall
-	// through to the next step.
-	job, err := client.Apps().Start(ctx, app.GUID)
+	started, err := client.Apps().Start(ctx, app.GUID)
 	if err != nil {
 		log.Printf("Failed to start application: %v", err)
 	} else {
-		log.Printf("Queued start of application (job %s)\n", job.GUID)
+		log.Printf("Application state is now %s\n", started.State)
 	}
 }
 
 func stopApplicationExample(client capi.Client, ctx context.Context, app *capi.App) {
 	log.Println("=== Stopping Application ===")
 
-	job, err := client.Apps().Stop(ctx, app.GUID)
+	stopped, err := client.Apps().Stop(ctx, app.GUID)
 	if err != nil {
 		log.Printf("Failed to stop application: %v", err)
 	} else {
-		log.Printf("Queued stop of application (job %s)\n", job.GUID)
+		log.Printf("Application state is now %s\n", stopped.State)
 	}
 
 	log.Println()

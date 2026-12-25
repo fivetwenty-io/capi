@@ -841,7 +841,7 @@ func (m *MockAppsClient) GetSSHEnabled(ctx context.Context, guid string) (*capi.
 	return result, nil
 }
 
-func (m *MockAppsClient) Start(ctx context.Context, guid string) (*capi.Job, error) {
+func (m *MockAppsClient) Start(ctx context.Context, guid string) (*capi.App, error) {
 	args := m.Called(ctx, guid)
 	if args.Get(0) == nil {
 		err := args.Error(1)
@@ -857,12 +857,12 @@ func (m *MockAppsClient) Start(ctx context.Context, guid string) (*capi.Job, err
 		return nil, fmt.Errorf("start app failed: %w", err)
 	}
 
-	result, _ := args.Get(0).(*capi.Job)
+	result, _ := args.Get(0).(*capi.App)
 
 	return result, nil
 }
 
-func (m *MockAppsClient) Stop(ctx context.Context, guid string) (*capi.Job, error) {
+func (m *MockAppsClient) Stop(ctx context.Context, guid string) (*capi.App, error) {
 	args := m.Called(ctx, guid)
 	if args.Get(0) == nil {
 		err := args.Error(1)
@@ -878,12 +878,12 @@ func (m *MockAppsClient) Stop(ctx context.Context, guid string) (*capi.Job, erro
 		return nil, fmt.Errorf("stop app failed: %w", err)
 	}
 
-	result, _ := args.Get(0).(*capi.Job)
+	result, _ := args.Get(0).(*capi.App)
 
 	return result, nil
 }
 
-func (m *MockAppsClient) Restart(ctx context.Context, guid string) (*capi.Job, error) {
+func (m *MockAppsClient) Restart(ctx context.Context, guid string) (*capi.App, error) {
 	args := m.Called(ctx, guid)
 	if args.Get(0) == nil {
 		err := args.Error(1)
@@ -899,7 +899,7 @@ func (m *MockAppsClient) Restart(ctx context.Context, guid string) (*capi.Job, e
 		return nil, fmt.Errorf("restart app failed: %w", err)
 	}
 
-	result, _ := args.Get(0).(*capi.Job)
+	result, _ := args.Get(0).(*capi.App)
 
 	return result, nil
 }

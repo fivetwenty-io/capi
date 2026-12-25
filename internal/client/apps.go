@@ -151,66 +151,39 @@ func (c *AppsClient) Delete(ctx context.Context, guid string) (*capi.Job, error)
 }
 
 // Start implements capi.AppsClient.Start.
-//
-// POST /v3/apps/{guid}/actions/start is async per the CF v3 API spec:
-// CF returns 202 Accepted with a Location header pointing at
-// /v3/jobs/{jobGuid}. We extract the job GUID from that header and
-// return a Job with its GUID populated; callers use Jobs().Get or
-// Jobs().PollUntilComplete for full state — same pattern as Delete.
-//
-// The prior implementation unmarshalled the response body as App and
-// discarded the Location header. CF's 202 body is effectively empty
-// for job-returning actions, so callers got a zero-value App and no
-// way to observe the action's completion. Returning the Job instead
-// lets Stratos-style frontends surface progress / terminal state.
-func (c *AppsClient) Start(ctx context.Context, guid string) (*capi.Job, error) {
-	path := fmt.Sprintf("/v3/apps/%s/actions/start", guid)
-
-	return c.postActionJob(ctx, path, "starting app")
+func (c *AppsClient) Start(ctx context.Context, guid string) (*capi.App, error) {
+	return c.postAction(ctx, guid, "start", "starting app")
 }
 
-// Stop implements capi.AppsClient.Stop. Same async contract as Start.
-func (c *AppsClient) Stop(ctx context.Context, guid string) (*capi.Job, error) {
-	path := fmt.Sprintf("/v3/apps/%s/actions/stop", guid)
-
-	return c.postActionJob(ctx, path, "stopping app")
+// Stop implements capi.AppsClient.Stop.
+func (c *AppsClient) Stop(ctx context.Context, guid string) (*capi.App, error) {
+	return c.postAction(ctx, guid, "stop", "stopping app")
 }
 
-// Restart implements capi.AppsClient.Restart. Same async contract as Start.
-func (c *AppsClient) Restart(ctx context.Context, guid string) (*capi.Job, error) {
-	path := fmt.Sprintf("/v3/apps/%s/actions/restart", guid)
-
-	return c.postActionJob(ctx, path, "restarting app")
+// Restart implements capi.AppsClient.Restart.
+func (c *AppsClient) Restart(ctx context.Context, guid string) (*capi.App, error) {
+	return c.postAction(ctx, guid, "restart", "restarting app")
 }
 
-// postActionJob POSTs to a /v3/apps/{guid}/actions/{action} path and
-// extracts the async job GUID from the Location header. Shared across
-// start/stop/restart/restage because CF's async-action response shape
-// is identical for all four endpoints.
-//
-// CF v3 transitioned these actions from synchronous (200 + App body) to
-// asynchronous (202 + Location → /v3/jobs/{jobGuid}) somewhere in the
-// 3.18x–3.20x range. We support both shapes so the client works against
-// older and newer targets:
-//
-//  1. If the response carries a Location header → parse it, return a
-//     Job with the extracted GUID. Callers poll via Jobs().Get.
-//  2. Otherwise → treat the call as synchronously complete and return
-//     (nil, nil). Callers that need to know "is the action done?" can
-//     treat nil-Job-nil-error as COMPLETE; callers that want to poll
-//     regardless should branch on job != nil.
-//
-// Non-2xx is surfaced as an error by the httpClient layer and doesn't
-// reach this parse path.
+// postAction runs an app action. The API answers with the updated app.
 //
 //nolint:funcorder // helper kept next to the start/stop/restart methods that call it
-func (c *AppsClient) postActionJob(ctx context.Context, path, opLabel string) (*capi.Job, error) {
+func (c *AppsClient) postAction(ctx context.Context, guid, action, opLabel string) (*capi.App, error) {
+	path := fmt.Sprintf("/v3/apps/%s/actions/%s", guid, action)
+
 	resp, err := c.httpClient.Post(ctx, path, nil)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", opLabel, err)
 	}
 
-	return jobFromOptionalLocation(resp, opLabel)
+	var app capi.App
+
+	err = json.Unmarshal(resp.Body, &app)
+	if err != nil {
+		return nil, fmt.Errorf("parsing app response: %w", err)
+	}
+
+	return &app, nil
 }
 
 // GetEnv implements capi.AppsClient.GetEnv.

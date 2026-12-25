@@ -28,9 +28,9 @@ var (
 //     body (full job state), falls back to the Location header.
 //   - jobFromLocationHeader: async deletes — Location is REQUIRED;
 //     its absence is a contract violation.
-//   - jobFromOptionalLocation: actions that older CF versions completed
-//     synchronously (app start/stop/restart/restage, process scale) —
-//     no Location means sync-complete, callers get (nil, nil).
+//   - jobFromOptionalLocation: requests that may finish at once, such
+//     as deleting a user-provided service instance. No Location means
+//     the work is done, and callers get (nil, nil).
 
 // jobRefFromLocation parses the trailing job GUID out of a non-empty
 // Location header value and returns a Job carrying just that GUID;
@@ -61,9 +61,8 @@ func jobFromLocationHeader(resp *http_internal.Response, opLabel string) (*capi.
 }
 
 // jobFromOptionalLocation extracts the async job reference for endpoints
-// that CF transitioned from synchronous to asynchronous over time. A
-// missing Location header means the operation completed synchronously;
-// callers treat (nil, nil) as COMPLETE.
+// that may finish the work before they answer. A missing Location header
+// means the operation is complete, and callers get (nil, nil).
 func jobFromOptionalLocation(resp *http_internal.Response, opLabel string) (*capi.Job, error) {
 	location := resp.Headers.Get("Location")
 	if location == "" {

@@ -328,19 +328,22 @@ func TestProcessesClient_Scale(t *testing.T) {
 				err := json.NewDecoder(request.Body).Decode(&requestBody)
 				assert.NoError(t, err)
 
-				// Scale returns 202 + Location → /v3/jobs/{jobGuid}.
-				writer.Header().Set("Location", "/v3/jobs/scale-job-guid")
+				// The API answers 202 with the updated process and no job.
 				writer.WriteHeader(http.StatusAccepted)
+				assert.NoError(t, json.NewEncoder(writer).Encode(capi.Process{
+					Resource:  capi.Resource{GUID: testProcessGUIDFixture},
+					Instances: *requestBody.Instances,
+				}))
 			}))
 			defer server.Close()
 
 			client, err := New(context.Background(), &capi.Config{APIEndpoint: server.URL})
 			require.NoError(t, err)
 
-			job, err := client.Processes().Scale(context.Background(), testCase.guid, testCase.request)
+			process, err := client.Processes().Scale(context.Background(), testCase.guid, testCase.request)
 			require.NoError(t, err)
-			require.NotNil(t, job)
-			assert.Equal(t, "scale-job-guid", job.GUID)
+			assert.Equal(t, testCase.guid, process.GUID)
+			assert.Equal(t, *testCase.request.Instances, process.Instances)
 		})
 	}
 }
