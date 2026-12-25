@@ -136,10 +136,8 @@ type OrgRelationships struct {
 
 // OrganizationUsageSummary represents organization usage summary.
 type OrganizationUsageSummary struct {
-	UsageSummary struct {
-		StartedInstances int `json:"started_instances" yaml:"started_instances"`
-		MemoryInMB       int `json:"memory_in_mb"      yaml:"memory_in_mb"`
-	} `json:"usage_summary"`
+	UsageSummary UsageSummary `json:"usage_summary" yaml:"usage_summary"`
+	Links        Links        `json:"links"         yaml:"links"`
 }
 
 // Space represents a Cloud Foundry space.
@@ -220,10 +218,8 @@ type SpaceFeature struct {
 
 // SpaceUsageSummary represents space usage summary.
 type SpaceUsageSummary struct {
-	UsageSummary struct {
-		StartedInstances int `json:"started_instances" yaml:"started_instances"`
-		MemoryInMB       int `json:"memory_in_mb"      yaml:"memory_in_mb"`
-	} `json:"usage_summary"`
+	UsageSummary UsageSummary `json:"usage_summary" yaml:"usage_summary"`
+	Links        Links        `json:"links"         yaml:"links"`
 }
 
 // RouterGroup identifies a router group.

@@ -463,13 +463,13 @@ func (c *Client) GetRootInfo(ctx context.Context) (*capi.RootInfo, error) {
 }
 
 // GetUsageSummary implements capi.Client.GetUsageSummary.
-func (c *Client) GetUsageSummary(ctx context.Context) (*capi.UsageSummary, error) {
+func (c *Client) GetUsageSummary(ctx context.Context) (*capi.PlatformUsageSummary, error) {
 	resp, err := c.httpClient.Get(ctx, "/v3/info/usage_summary", nil)
 	if err != nil {
 		return nil, fmt.Errorf("getting usage summary: %w", err)
 	}
 
-	var summary capi.UsageSummary
+	var summary capi.PlatformUsageSummary
 
 	err = json.Unmarshal(resp.Body, &summary)
 	if err != nil {

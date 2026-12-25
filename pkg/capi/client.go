@@ -88,7 +88,7 @@ type InfoClient interface {
 	GetInfo(ctx context.Context) (*Info, error)
 	GetRoot(ctx context.Context) (*RootInfo, error)
 	GetRootInfo(ctx context.Context) (*RootInfo, error)
-	GetUsageSummary(ctx context.Context) (*UsageSummary, error)
+	GetUsageSummary(ctx context.Context) (*PlatformUsageSummary, error)
 }
 
 // AdminClient provides access to administrative operations.
@@ -250,16 +250,23 @@ type RootInfo struct {
 	Links Links `json:"links" yaml:"links"`
 }
 
-// UsageSummary represents platform usage summary.
-type UsageSummary struct {
-	UsageSummary UsageSummaryData `json:"usage_summary" yaml:"usage_summary"`
-	Links        Links            `json:"links"         yaml:"links"`
+// PlatformUsageSummary represents the platform-wide usage summary.
+type PlatformUsageSummary struct {
+	UsageSummary UsageSummary `json:"usage_summary" yaml:"usage_summary"`
+	Links        Links        `json:"links"         yaml:"links"`
 }
 
-// UsageSummaryData contains the actual usage data.
-type UsageSummaryData struct {
+// UsageSummary counts the resources in use by an organization, a space, or
+// the whole platform.
+type UsageSummary struct {
 	StartedInstances int `json:"started_instances" yaml:"started_instances"`
 	MemoryInMB       int `json:"memory_in_mb"      yaml:"memory_in_mb"`
+	Routes           int `json:"routes"            yaml:"routes"`
+	ServiceInstances int `json:"service_instances" yaml:"service_instances"`
+	ReservedPorts    int `json:"reserved_ports"    yaml:"reserved_ports"`
+	Domains          int `json:"domains"           yaml:"domains"`
+	PerAppTasks      int `json:"per_app_tasks"     yaml:"per_app_tasks"`
+	ServiceKeys      int `json:"service_keys"      yaml:"service_keys"`
 }
 
 // Job represents an asynchronous job.

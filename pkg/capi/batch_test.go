@@ -118,7 +118,7 @@ func (m *MockClient) Raw(ctx context.Context, req capi.RawRequest) (*capi.RawRes
 	return resp, nil
 }
 
-func (m *MockClient) GetUsageSummary(ctx context.Context) (*capi.UsageSummary, error) {
+func (m *MockClient) GetUsageSummary(ctx context.Context) (*capi.PlatformUsageSummary, error) {
 	args := m.Called(ctx)
 	if args.Get(0) == nil {
 		err := args.Error(1)
@@ -131,7 +131,7 @@ func (m *MockClient) GetUsageSummary(ctx context.Context) (*capi.UsageSummary, e
 
 	err := args.Error(1)
 	if err != nil {
-		usageSummary, ok := args.Get(0).(*capi.UsageSummary)
+		usageSummary, ok := args.Get(0).(*capi.PlatformUsageSummary)
 		if !ok {
 			return nil, constants.ErrInvalidTypeAssertion
 		}
@@ -139,7 +139,7 @@ func (m *MockClient) GetUsageSummary(ctx context.Context) (*capi.UsageSummary, e
 		return usageSummary, fmt.Errorf("GetUsageSummary failed: %w", err)
 	}
 
-	summary, ok := args.Get(0).(*capi.UsageSummary)
+	summary, ok := args.Get(0).(*capi.PlatformUsageSummary)
 	if !ok {
 		return nil, fmt.Errorf("%w", constants.ErrUnexpectedMockReturnType)
 	}

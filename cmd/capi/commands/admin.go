@@ -110,6 +110,12 @@ func newAdminUsageSummaryCommand() *cobra.Command {
 
 				_ = table.Append("Memory (MB)", strconv.Itoa(summary.UsageSummary.MemoryInMB))
 				_ = table.Append("Started Instances", strconv.Itoa(summary.UsageSummary.StartedInstances))
+				_ = table.Append("Routes", strconv.Itoa(summary.UsageSummary.Routes))
+				_ = table.Append("Service Instances", strconv.Itoa(summary.UsageSummary.ServiceInstances))
+				_ = table.Append("Reserved Ports", strconv.Itoa(summary.UsageSummary.ReservedPorts))
+				_ = table.Append("Domains", strconv.Itoa(summary.UsageSummary.Domains))
+				_ = table.Append("Per-App Tasks", strconv.Itoa(summary.UsageSummary.PerAppTasks))
+				_ = table.Append("Service Keys", strconv.Itoa(summary.UsageSummary.ServiceKeys))
 
 				_, _ = os.Stdout.WriteString("Platform Usage Summary:\n")
 				_, _ = os.Stdout.WriteString("\n")
@@ -174,12 +180,12 @@ func getExtendedPlatformInfo(ctx context.Context, client capi.Client) (*extended
 }
 
 type extendedInfo struct {
-	Name        string                `json:"name"        yaml:"name"`
-	Build       string                `json:"build"       yaml:"build"`
-	Version     int                   `json:"version"     yaml:"version"`
-	Description string                `json:"description" yaml:"description"`
-	Links       capi.Links            `json:"links"       yaml:"links"`
-	Usage       capi.UsageSummaryData `json:"usage"       yaml:"usage"`
+	Name        string            `json:"name"        yaml:"name"`
+	Build       string            `json:"build"       yaml:"build"`
+	Version     int               `json:"version"     yaml:"version"`
+	Description string            `json:"description" yaml:"description"`
+	Links       capi.Links        `json:"links"       yaml:"links"`
+	Usage       capi.UsageSummary `json:"usage"       yaml:"usage"`
 }
 
 func outputAdminInfo(info *extendedInfo) error {

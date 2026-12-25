@@ -259,8 +259,8 @@ func TestClient_GetUsageSummary(t *testing.T) {
 		assert.Equal(t, "/v3/info/usage_summary", request.URL.Path)
 		assert.Equal(t, http.MethodGet, request.Method)
 
-		summary := capi.UsageSummary{
-			UsageSummary: capi.UsageSummaryData{
+		summary := capi.PlatformUsageSummary{
+			UsageSummary: capi.UsageSummary{
 				StartedInstances: 10,
 				MemoryInMB:       2048,
 			},
