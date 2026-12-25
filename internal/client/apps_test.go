@@ -522,3 +522,14 @@ func TestAppsClient_GetWithIncludes(t *testing.T) {
 	assert.Equal(t, testSpaceName1, app.Included.Spaces[0].GUID)
 	assert.Equal(t, testOrgName1, app.Included.Organizations[0].GUID)
 }
+
+func TestApp_HasNoEnvironmentVariablesKey(t *testing.T) {
+	t.Parallel()
+
+	var app capi.App
+	require.NoError(t, json.Unmarshal([]byte(`{"guid":"a","environment_variables":{"A":"b"}}`), &app))
+
+	encoded, err := json.Marshal(app)
+	require.NoError(t, err)
+	assert.NotContains(t, string(encoded), "environment_variables")
+}

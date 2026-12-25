@@ -6,16 +6,16 @@ import (
 	"time"
 )
 
-// App represents a Cloud Foundry application.
+// App represents a Cloud Foundry application. The API does not return an
+// app's environment variables with it; read them with Apps().GetEnvVars.
 type App struct {
 	Resource
 
-	Name                 string           `json:"name"                            yaml:"name"`
-	State                string           `json:"state"                           yaml:"state"`
-	Lifecycle            Lifecycle        `json:"lifecycle"                       yaml:"lifecycle"`
-	Metadata             *Metadata        `json:"metadata,omitempty"              yaml:"metadata,omitempty"`
-	Relationships        AppRelationships `json:"relationships"                   yaml:"relationships"`
-	EnvironmentVariables map[string]any   `json:"environment_variables,omitempty" yaml:"environment_variables,omitempty"`
+	Name          string           `json:"name"               yaml:"name"`
+	State         string           `json:"state"              yaml:"state"`
+	Lifecycle     Lifecycle        `json:"lifecycle"          yaml:"lifecycle"`
+	Metadata      *Metadata        `json:"metadata,omitempty" yaml:"metadata,omitempty"`
+	Relationships AppRelationships `json:"relationships"      yaml:"relationships"`
 	// Included carries related resources when the request used typed
 	// include options. Nil when no includes were requested.
 	Included *AppIncludedResources `json:"included,omitempty" yaml:"included,omitempty"`
