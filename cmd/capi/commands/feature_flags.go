@@ -63,90 +63,40 @@ func runFeatureFlagsListCommand(cmd *cobra.Command, opts FeatureFlagsListOptions
 		return err
 	}
 
-	allFlags, err := fetchAllFeatureFlags(client, opts)
+	ctx := context.Background()
+	params := capi.NewQueryParams()
+	params.PerPage = opts.PerPage
+
+	first, err := client.FeatureFlags().List(ctx, params)
+	if err != nil {
+		return fmt.Errorf("failed to list feature flags: %w", err)
+	}
+
+	pages := &PaginationHandler[capi.FeatureFlag]{
+		FetchPage: func(ctx context.Context, params *capi.QueryParams, page int) ([]capi.FeatureFlag, *capi.Pagination, error) {
+			params.Page = page
+
+			more, err := client.FeatureFlags().List(ctx, params)
+			if err != nil {
+				return nil, nil, fmt.Errorf("failed to list feature flags: %w", err)
+			}
+
+			return more.Resources, &more.Pagination, nil
+		},
+	}
+
+	flags, err := pages.FetchAllPages(ctx, params, opts.AllPages, first.Resources, &first.Pagination)
 	if err != nil {
 		return err
 	}
 
-	return outputFeatureFlags(allFlags, nil, opts.AllPages)
+	renderer := &StandardOutputRenderer[capi.FeatureFlag]{RenderTable: renderFeatureFlagsTable}
+
+	return renderer.Render(flags, &first.Pagination, opts.AllPages, viper.GetString("output"))
 }
 
-func fetchAllFeatureFlags(client any, opts FeatureFlagsListOptions) ([]any, error) {
-	ctx := context.Background()
-
-	params := capi.NewQueryParams()
-	if opts.PerPage > 0 {
-		params.PerPage = opts.PerPage
-	}
-
-	featureFlagsClient, isValidClient := client.(interface{ FeatureFlags() any })
-	if !isValidClient {
-		return nil, constants.ErrClientNoFeatureFlagsSupport
-	}
-
-	featureFlags := featureFlagsClient.FeatureFlags()
-
-	lister, canList := featureFlags.(interface {
-		List(ctx context.Context, params any) (any, error)
-	})
-	if !canList {
-		return nil, constants.ErrFeatureFlagsNoListSupport
-	}
-
-	_, err := lister.List(ctx, params)
-	if err != nil {
-		return nil, fmt.Errorf("failed to list feature flags: %w", err)
-	}
-
-	// Note: Type assertions would be needed for proper implementation
-	// For now, maintaining the structure with any
-	allFlags := []any{} // flags.Resources
-
-	if opts.AllPages {
-		_ = opts.AllPages // Pagination logic not yet implemented
-	}
-
-	return allFlags, nil // flags.Pagination
-}
-
-func outputFeatureFlags(allFlags []any, pagination any, allPages bool) error {
-	output := viper.GetString("output")
-	switch output {
-	case OutputFormatJSON:
-		return outputFeatureFlagsJSON(allFlags)
-	case OutputFormatYAML:
-		return outputFeatureFlagsYAML(allFlags)
-	default:
-		return outputFeatureFlagsTable(allFlags, pagination, allPages)
-	}
-}
-
-func outputFeatureFlagsJSON(allFlags []any) error {
-	encoder := json.NewEncoder(os.Stdout)
-	encoder.SetIndent("", "  ")
-
-	err := encoder.Encode(allFlags)
-	if err != nil {
-		return fmt.Errorf("failed to encode feature flags as JSON: %w", err)
-	}
-
-	return nil
-}
-
-func outputFeatureFlagsYAML(allFlags []any) error {
-	encoder := yaml.NewEncoder(os.Stdout)
-	encoder.SetIndent(constants.JSONIndentSize)
-
-	err := encoder.Encode(allFlags)
-	if err != nil {
-		return fmt.Errorf("failed to encode feature flags as YAML: %w", err)
-	}
-
-	return nil
-}
-
-func outputFeatureFlagsTable(allFlags []any, pagination any, allPages bool) error {
-	if len(allFlags) == 0 {
+func renderFeatureFlagsTable(flags []capi.FeatureFlag, pagination *capi.Pagination, allPages bool) error {
+	if len(flags) == 0 {
 		_, _ = os.Stdout.WriteString("No feature flags found\n")
 
 		return nil
@@ -155,30 +105,27 @@ func outputFeatureFlagsTable(allFlags []any, pagination any, allPages bool) erro
 	table := tablewriter.NewWriter(os.Stdout)
 	table.Header("Name", "Enabled", "Updated", "Error Message")
 
-	for range allFlags {
-		// Note: Type assertions would be needed for proper implementation
-		// For now, maintaining the structure with any
-		appendFeatureFlagToTable(table)
+	for _, flag := range flags {
+		updated := ""
+		if flag.UpdatedAt != nil {
+			updated = flag.UpdatedAt.Format(TimeFormatDisplay)
+		}
+
+		errorMessage := ""
+		if flag.CustomErrorMessage != nil {
+			errorMessage = *flag.CustomErrorMessage
+		}
+
+		_ = table.Append(flag.Name, strconv.FormatBool(flag.Enabled), updated, errorMessage)
 	}
 
 	_ = table.Render()
 
-	// Note: Proper type assertion would be needed for pagination
-	if !allPages && pagination != nil {
-		_, _ = fmt.Fprintf(os.Stdout, "\nShowing page 1 of %v. Use --all to fetch all pages.\n", pagination)
+	if !allPages && pagination.TotalPages > 1 {
+		_, _ = fmt.Fprintf(os.Stdout, "\nShowing page 1 of %d. Use --all to fetch all pages.\n", pagination.TotalPages)
 	}
 
 	return nil
-}
-
-func appendFeatureFlagToTable(table *tablewriter.Table) {
-	// Note: Type assertions would be needed for proper implementation
-	// For now, using placeholders
-	enabled := constants.BooleanFalse
-	updatedAt := ""
-	errorMessage := ""
-
-	_ = table.Append("flag_name", enabled, updatedAt, errorMessage)
 }
 
 func newFeatureFlagsGetCommand() *cobra.Command {
@@ -240,14 +187,17 @@ func newFeatureFlagsGetCommand() *cobra.Command {
 
 // FeatureFlagsUpdateOptions holds the options for updating feature flags.
 type FeatureFlagsUpdateOptions struct {
-	Enabled      *bool
-	ErrorMessage string
+	Enabled *bool
+	// ErrorMessage is nil when the flag was not given. An empty message
+	// removes the custom message.
+	ErrorMessage *string
 }
 
 func newFeatureFlagsUpdateCommand() *cobra.Command {
 	var (
-		opts       FeatureFlagsUpdateOptions
-		enabledStr string
+		opts         FeatureFlagsUpdateOptions
+		enabledStr   string
+		errorMessage string
 	)
 
 	cmd := &cobra.Command{
@@ -259,12 +209,16 @@ func newFeatureFlagsUpdateCommand() *cobra.Command {
 			return runFeatureFlagsUpdateCommand(cmd, args[0], opts)
 		},
 		PreRunE: func(cmd *cobra.Command, args []string) error {
+			if cmd.Flags().Changed("error-message") {
+				opts.ErrorMessage = &errorMessage
+			}
+
 			return validateFeatureFlagsUpdateOptions(&opts, enabledStr)
 		},
 	}
 
 	cmd.Flags().StringVar(&enabledStr, "enabled", "", "enable or disable the feature flag (true/false)")
-	cmd.Flags().StringVar(&opts.ErrorMessage, "error-message", "", "custom error message when flag is disabled")
+	cmd.Flags().StringVar(&errorMessage, "error-message", "", "custom error message when flag is disabled (empty removes it)")
 
 	return cmd
 }
@@ -294,74 +248,38 @@ func runFeatureFlagsUpdateCommand(cmd *cobra.Command, flagName string, opts Feat
 		return err
 	}
 
-	// Check if any parameters were provided
-	if opts.Enabled == nil && opts.ErrorMessage == "" {
-		return showCurrentFeatureFlag(client, flagName)
-	}
-
-	return updateFeatureFlag(client, flagName, opts)
-}
-
-func showCurrentFeatureFlag(client any, flagName string) error {
 	ctx := context.Background()
 
-	featureFlagsClient, isValidClient := client.(interface{ FeatureFlags() any })
-	if !isValidClient {
-		return constants.ErrClientNoFeatureFlagsSupport
+	// Show the current state when there is nothing to change.
+	if opts.Enabled == nil && opts.ErrorMessage == nil {
+		flag, err := client.FeatureFlags().Get(ctx, flagName)
+		if err != nil {
+			return fmt.Errorf("failed to get feature flag '%s': %w", flagName, err)
+		}
+
+		_, _ = fmt.Fprintf(os.Stdout, "Feature flag '%s' current state:\n", flag.Name)
+		printFeatureFlagState(flag)
+
+		return nil
 	}
 
-	featureFlags := featureFlagsClient.FeatureFlags()
-
-	getter, canGet := featureFlags.(interface {
-		Get(ctx context.Context, name string) (any, error)
-	})
-	if !canGet {
-		return constants.ErrFeatureFlagsNoGetSupport
-	}
-
-	flag, err := getter.Get(ctx, flagName)
-	if err != nil {
-		return fmt.Errorf("failed to get feature flag '%s': %w", flagName, err)
-	}
-
-	printCurrentFeatureFlagState(flag)
-
-	return nil
-}
-
-func printCurrentFeatureFlagState(flag any) {
-	// Note: Type assertions would be needed for proper implementation
-	_, _ = fmt.Fprintf(os.Stdout, "Feature flag '%v' current state:\n", flag)
-	_, _ = fmt.Fprintf(os.Stdout, "  Enabled: %v\n", flag)
-	// Additional fields would be printed here with proper type assertions
-}
-
-func updateFeatureFlag(client any, flagName string, opts FeatureFlagsUpdateOptions) error {
-	ctx := context.Background()
-	updateReq := buildFeatureFlagUpdateRequest(opts)
-
-	featureFlagsClient, isValidClient := client.(interface{ FeatureFlags() any })
-	if !isValidClient {
-		return constants.ErrClientNoFeatureFlagsSupport
-	}
-
-	featureFlags := featureFlagsClient.FeatureFlags()
-
-	updater, canUpdate := featureFlags.(interface {
-		Update(ctx context.Context, name string, data any) (any, error)
-	})
-	if !canUpdate {
-		return constants.ErrFeatureFlagsNoUpdateSupport
-	}
-
-	updatedFlag, err := updater.Update(ctx, flagName, updateReq)
+	flag, err := client.FeatureFlags().Update(ctx, flagName, buildFeatureFlagUpdateRequest(opts))
 	if err != nil {
 		return fmt.Errorf("failed to update feature flag '%s': %w", flagName, err)
 	}
 
-	printUpdatedFeatureFlagState(updatedFlag)
+	_, _ = fmt.Fprintf(os.Stdout, "Successfully updated feature flag '%s'\n", flag.Name)
+	printFeatureFlagState(flag)
 
 	return nil
+}
+
+func printFeatureFlagState(flag *capi.FeatureFlag) {
+	_, _ = fmt.Fprintf(os.Stdout, "  Enabled: %t\n", flag.Enabled)
+
+	if flag.CustomErrorMessage != nil {
+		_, _ = fmt.Fprintf(os.Stdout, "  Error Message: %s\n", *flag.CustomErrorMessage)
+	}
 }
 
 func buildFeatureFlagUpdateRequest(opts FeatureFlagsUpdateOptions) *capi.FeatureFlagUpdateRequest {
@@ -371,18 +289,15 @@ func buildFeatureFlagUpdateRequest(opts FeatureFlagsUpdateOptions) *capi.Feature
 		updateReq.Enabled = opts.Enabled
 	}
 
-	if opts.ErrorMessage != "" {
-		updateReq.CustomErrorMessage = capi.NewNullable(opts.ErrorMessage)
+	if opts.ErrorMessage != nil {
+		if *opts.ErrorMessage == "" {
+			updateReq.CustomErrorMessage = capi.Null[string]()
+		} else {
+			updateReq.CustomErrorMessage = capi.NewNullable(*opts.ErrorMessage)
+		}
 	}
 
 	return updateReq
-}
-
-func printUpdatedFeatureFlagState(updatedFlag any) {
-	// Note: Type assertions would be needed for proper implementation
-	_, _ = fmt.Fprintf(os.Stdout, "Successfully updated feature flag '%v'\n", updatedFlag)
-	_, _ = fmt.Fprintf(os.Stdout, "  Enabled: %v\n", updatedFlag)
-	// Additional fields would be printed here with proper type assertions
 }
 
 func newFeatureFlagsEnableCommand() *cobra.Command {
