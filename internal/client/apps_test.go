@@ -554,3 +554,15 @@ func TestAppsClient_CurrentDropletRelationship(t *testing.T) {
 	require.NotNil(t, app.Relationships.CurrentDroplet)
 	assert.Equal(t, "droplet-guid", app.Relationships.CurrentDroplet.Data.GUID)
 }
+
+func TestLifecycle_JSON(t *testing.T) {
+	t.Parallel()
+
+	docker, err := json.Marshal(capi.Lifecycle{Type: "docker"})
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"type":"docker","data":{}}`, string(docker))
+
+	untyped, err := json.Marshal(capi.Lifecycle{Data: map[string]any{"stack": "cflinuxfs4"}})
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"data":{"stack":"cflinuxfs4"}}`, string(untyped))
+}

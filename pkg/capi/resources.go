@@ -74,6 +74,26 @@ type Lifecycle struct {
 	Data map[string]any `json:"data" yaml:"data"`
 }
 
+// MarshalJSON implements json.Marshaler. The API rejects an empty type and a
+// missing or null data, so an empty Type is left out, which keeps the current
+// or default type, and nil Data is sent as an empty object.
+func (l Lifecycle) MarshalJSON() ([]byte, error) {
+	data := l.Data
+	if data == nil {
+		data = map[string]any{}
+	}
+
+	encoded, err := json.Marshal(struct {
+		Type string         `json:"type,omitempty"`
+		Data map[string]any `json:"data"`
+	}{Type: l.Type, Data: data})
+	if err != nil {
+		return nil, fmt.Errorf("encoding lifecycle: %w", err)
+	}
+
+	return encoded, nil
+}
+
 // AppEnvironment represents app environment information.
 type AppEnvironment struct {
 	StagingEnvJSON       map[string]any `json:"staging_env_json"      yaml:"staging_env_json"`
