@@ -2440,7 +2440,7 @@ func newAppsHealthCheckCommand() *cobra.Command {
 		},
 	}
 
-	cmd.Flags().StringVar(&healthCheckType, "type", "", "Health check type (port, process, http, none)")
+	cmd.Flags().StringVar(&healthCheckType, "type", "", "Health check type (port, process, http)")
 	cmd.Flags().IntVar(&timeout, "timeout", 0, "Health check timeout in seconds")
 	cmd.Flags().StringVar(&endpoint, "endpoint", "", "Health check endpoint (for http type)")
 	cmd.Flags().StringVarP(&processType, "process", "p", "", "Process type (defaults to first process)")
@@ -2687,7 +2687,7 @@ func updateHealthCheck(ctx context.Context, client capi.Client, targetProcess *c
 
 // validateHealthCheckType validates the health check type.
 func validateHealthCheckType(healthCheckType string) error {
-	validTypes := []string{"port", "process", "http", healthCheckTypeNone}
+	validTypes := []string{"port", "process", "http"}
 	for _, vt := range validTypes {
 		if healthCheckType == vt {
 			return nil
@@ -2699,10 +2699,6 @@ func validateHealthCheckType(healthCheckType string) error {
 
 // buildHealthCheckConfig builds the health check configuration.
 func buildHealthCheckConfig(healthCheckType string, timeout int, endpoint string) *capi.HealthCheckUpdate {
-	if healthCheckType == healthCheckTypeNone {
-		return nil
-	}
-
 	healthCheckInfo := &capi.HealthCheckUpdate{
 		Type: healthCheckType,
 	}
@@ -2724,12 +2720,6 @@ func buildHealthCheckConfig(healthCheckType string, timeout int, endpoint string
 // displayUpdateResult displays the result of health check update.
 func displayUpdateResult(appName, processType string, healthCheck *capi.HealthCheckUpdate) {
 	_, _ = fmt.Fprintf(os.Stdout, "Successfully updated health check for application '%s' process '%s'\n", appName, processType)
-
-	if healthCheck == nil {
-		_, _ = os.Stdout.WriteString("Health Check Type: none\n")
-
-		return
-	}
 
 	_, _ = fmt.Fprintf(os.Stdout, "Health Check Type: %s\n", healthCheck.Type)
 
