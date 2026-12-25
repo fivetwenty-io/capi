@@ -251,7 +251,7 @@ func TestProcessesClient_Update(t *testing.T) {
 				UpdatedAt: time.Now(),
 			},
 			Type:       testWebProcessType,
-			Command:    requestBody.Command,
+			Command:    nullableString(requestBody.Command),
 			Instances:  3,
 			MemoryInMB: 256,
 			DiskInMB:   512,
@@ -268,7 +268,7 @@ func TestProcessesClient_Update(t *testing.T) {
 	require.NoError(t, err)
 
 	request := &capi.ProcessUpdateRequest{
-		Command: StringPtr("new command"),
+		Command: capi.NewNullable("new command"),
 		Metadata: &capi.Metadata{
 			Labels: capi.StringMap(map[string]string{
 				testEnvLabelKey: testStagingLabel,
@@ -598,4 +598,44 @@ func TestProcessesClient_GetEmbeddedInstances(t *testing.T) {
 	process, err := client.Processes().Get(context.Background(), "process-guid", capi.ProcessEmbedInstances)
 	require.NoError(t, err)
 	assert.Equal(t, []capi.ProcessInstance{{Index: 0, State: "RUNNING", Since: 42}}, process.ProcessInstances)
+}
+
+func TestProcessesClient_UpdateResetsAndPartialHealthChecks(t *testing.T) {
+	t.Parallel()
+
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodPatch,
+		uri:    "/v3/processes/process-guid",
+		body: `{"command":null,"user":"vcap",` +
+			`"health_check":{"data":{"timeout":null,"interval":5}},` +
+			`"readiness_health_check":{"type":"http","data":{"endpoint":"/ready","invocation_timeout":null}}}`,
+		status: http.StatusOK,
+		reply:  `{"guid":"process-guid"}`,
+	})
+
+	_, err := client.Processes().Update(context.Background(), "process-guid", &capi.ProcessUpdateRequest{
+		Command: capi.Null[string](),
+		User:    capi.NewNullable("vcap"),
+		HealthCheck: &capi.HealthCheckUpdate{Data: &capi.HealthCheckDataUpdate{
+			Timeout:  capi.Null[int](),
+			Interval: capi.NewNullable(5),
+		}},
+		ReadinessHealthCheck: &capi.ReadinessHealthCheckUpdate{
+			Type: "http",
+			Data: &capi.ReadinessHealthCheckDataUpdate{
+				Endpoint:          capi.NewNullable("/ready"),
+				InvocationTimeout: capi.Null[int](),
+			},
+		},
+	})
+	require.NoError(t, err)
+}
+
+func nullableString(value capi.Nullable[string]) *string {
+	text, ok := value.Get()
+	if !ok {
+		return nil
+	}
+
+	return &text
 }

@@ -1080,14 +1080,50 @@ type ReadinessHealthCheckData struct {
 
 // ProcessUpdateRequest represents a request to update a process.
 type ProcessUpdateRequest struct {
-	// Command overrides the start command; nil leaves unchanged.
-	Command *string `json:"command,omitempty" yaml:"command,omitempty"`
+	// Command overrides the start command; Null resets it to the one the
+	// droplet provides.
+	Command Nullable[string] `json:"command,omitzero" yaml:"command,omitempty"`
+	// User is the user the process runs as; Null resets it to the default.
+	User Nullable[string] `json:"user,omitzero" yaml:"user,omitempty"`
 	// HealthCheck updates liveness health check configuration.
-	HealthCheck *HealthCheck `json:"health_check,omitempty" yaml:"health_check,omitempty"`
+	HealthCheck *HealthCheckUpdate `json:"health_check,omitempty" yaml:"health_check,omitempty"`
 	// ReadinessHealthCheck updates readiness check configuration.
-	ReadinessHealthCheck *ReadinessHealthCheck `json:"readiness_health_check,omitempty" yaml:"readiness_health_check,omitempty"`
+	ReadinessHealthCheck *ReadinessHealthCheckUpdate `json:"readiness_health_check,omitempty" yaml:"readiness_health_check,omitempty"`
 	// Metadata updates labels/annotations; nil leaves it unchanged.
 	Metadata *Metadata `json:"metadata,omitempty" yaml:"metadata,omitempty"`
+}
+
+// HealthCheckUpdate changes a process health check. Only the fields that are
+// set are changed.
+type HealthCheckUpdate struct {
+	// Type is "port", "process", or "http"; empty leaves it unchanged.
+	Type string                 `json:"type,omitempty" yaml:"type,omitempty"`
+	Data *HealthCheckDataUpdate `json:"data,omitempty" yaml:"data,omitempty"`
+}
+
+// HealthCheckDataUpdate changes health check settings. Each field can be left
+// unchanged, set, or reset to the default with Null.
+type HealthCheckDataUpdate struct {
+	Timeout           Nullable[int]    `json:"timeout,omitzero"            yaml:"timeout,omitempty"`
+	InvocationTimeout Nullable[int]    `json:"invocation_timeout,omitzero" yaml:"invocation_timeout,omitempty"`
+	Interval          Nullable[int]    `json:"interval,omitzero"           yaml:"interval,omitempty"`
+	Endpoint          Nullable[string] `json:"endpoint,omitzero"           yaml:"endpoint,omitempty"` // For HTTP health checks
+}
+
+// ReadinessHealthCheckUpdate changes a process readiness health check. Only
+// the fields that are set are changed.
+type ReadinessHealthCheckUpdate struct {
+	// Type is "process", "port", or "http"; empty leaves it unchanged.
+	Type string                          `json:"type,omitempty" yaml:"type,omitempty"`
+	Data *ReadinessHealthCheckDataUpdate `json:"data,omitempty" yaml:"data,omitempty"`
+}
+
+// ReadinessHealthCheckDataUpdate changes readiness check settings. Each field
+// can be left unchanged, set, or reset to the default with Null.
+type ReadinessHealthCheckDataUpdate struct {
+	InvocationTimeout Nullable[int]    `json:"invocation_timeout,omitzero" yaml:"invocation_timeout,omitempty"`
+	Interval          Nullable[int]    `json:"interval,omitzero"           yaml:"interval,omitempty"`
+	Endpoint          Nullable[string] `json:"endpoint,omitzero"           yaml:"endpoint,omitempty"` // For HTTP readiness checks
 }
 
 // ProcessScaleRequest represents a request to scale a process.

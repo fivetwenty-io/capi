@@ -2698,23 +2698,23 @@ func validateHealthCheckType(healthCheckType string) error {
 }
 
 // buildHealthCheckConfig builds the health check configuration.
-func buildHealthCheckConfig(healthCheckType string, timeout int, endpoint string) *capi.HealthCheck {
+func buildHealthCheckConfig(healthCheckType string, timeout int, endpoint string) *capi.HealthCheckUpdate {
 	if healthCheckType == healthCheckTypeNone {
 		return nil
 	}
 
-	healthCheckInfo := &capi.HealthCheck{
+	healthCheckInfo := &capi.HealthCheckUpdate{
 		Type: healthCheckType,
 	}
 
 	if timeout > 0 || endpoint != "" {
-		healthCheckInfo.Data = &capi.HealthCheckData{}
+		healthCheckInfo.Data = &capi.HealthCheckDataUpdate{}
 		if timeout > 0 {
-			healthCheckInfo.Data.Timeout = &timeout
+			healthCheckInfo.Data.Timeout = capi.NewNullable(timeout)
 		}
 
 		if endpoint != "" && healthCheckType == "http" {
-			healthCheckInfo.Data.Endpoint = &endpoint
+			healthCheckInfo.Data.Endpoint = capi.NewNullable(endpoint)
 		}
 	}
 
@@ -2722,21 +2722,27 @@ func buildHealthCheckConfig(healthCheckType string, timeout int, endpoint string
 }
 
 // displayUpdateResult displays the result of health check update.
-func displayUpdateResult(appName, processType string, healthCheck *capi.HealthCheck) {
+func displayUpdateResult(appName, processType string, healthCheck *capi.HealthCheckUpdate) {
 	_, _ = fmt.Fprintf(os.Stdout, "Successfully updated health check for application '%s' process '%s'\n", appName, processType)
 
-	if healthCheck != nil {
-		_, _ = fmt.Fprintf(os.Stdout, "Health Check Type: %s\n", healthCheck.Type)
-
-		if healthCheck.Data != nil && healthCheck.Data.Timeout != nil {
-			_, _ = fmt.Fprintf(os.Stdout, "  Timeout: %d seconds\n", *healthCheck.Data.Timeout)
-		}
-
-		if healthCheck.Data != nil && healthCheck.Data.Endpoint != nil {
-			_, _ = fmt.Fprintf(os.Stdout, "  Endpoint: %s\n", *healthCheck.Data.Endpoint)
-		}
-	} else {
+	if healthCheck == nil {
 		_, _ = os.Stdout.WriteString("Health Check Type: none\n")
+
+		return
+	}
+
+	_, _ = fmt.Fprintf(os.Stdout, "Health Check Type: %s\n", healthCheck.Type)
+
+	if healthCheck.Data == nil {
+		return
+	}
+
+	if timeout, ok := healthCheck.Data.Timeout.Get(); ok {
+		_, _ = fmt.Fprintf(os.Stdout, "  Timeout: %d seconds\n", timeout)
+	}
+
+	if endpoint, ok := healthCheck.Data.Endpoint.Get(); ok {
+		_, _ = fmt.Fprintf(os.Stdout, "  Endpoint: %s\n", endpoint)
 	}
 }
 

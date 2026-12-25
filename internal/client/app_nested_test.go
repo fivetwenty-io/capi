@@ -157,7 +157,7 @@ func TestProcessesClient_UpdateForApp(t *testing.T) {
 
 	command := "rackup"
 
-	process, err := client.Processes().UpdateForApp(context.Background(), "app-guid", "web", &capi.ProcessUpdateRequest{Command: &command})
+	process, err := client.Processes().UpdateForApp(context.Background(), "app-guid", "web", &capi.ProcessUpdateRequest{Command: capi.NewNullable(command)})
 	require.NoError(t, err)
 	require.NotNil(t, process.Command)
 	assert.Equal(t, command, *process.Command)
