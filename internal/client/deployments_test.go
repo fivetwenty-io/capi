@@ -452,7 +452,7 @@ func TestDeploymentsClient_CreateCanarySteps(t *testing.T) {
 		Options: &capi.DeploymentOptions{Canary: &capi.DeploymentCanaryOptions{
 			Steps: []capi.DeploymentCanaryStep{{InstanceWeight: 20}, {InstanceWeight: 60}},
 		}},
-		Relationships: capi.DeploymentRelationships{App: &capi.Relationship{Data: &capi.RelationshipData{GUID: "app-guid"}}},
+		Relationships: capi.DeploymentRelationships{App: &capi.Relationship{Data: &capi.RelationshipData{GUID: testAppGUID}}},
 	})
 	require.NoError(t, err)
 	assert.Equal(t, 20, deployment.Options.Canary.Steps[0].InstanceWeight)

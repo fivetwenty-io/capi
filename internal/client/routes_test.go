@@ -821,7 +821,7 @@ func TestRoutesClient_ReplaceDestinations_ProcessBody(t *testing.T) {
 	})
 
 	destinations, err := client.Routes().ReplaceDestinations(context.Background(), "route-guid", []capi.RouteDestination{
-		{App: capi.RouteDestinationApp{GUID: "app-guid", Process: &capi.RouteDestinationProcess{Type: "worker"}}},
+		{App: capi.RouteDestinationApp{GUID: testAppGUID, Process: &capi.RouteDestinationProcess{Type: "worker"}}},
 	})
 	require.NoError(t, err)
 	require.Len(t, destinations.Destinations, 1)
