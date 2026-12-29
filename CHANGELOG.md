@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.241.1] - 2026-12-29
+
+> **Versions:** fw-capi 3.241.1 · targets CF API V3 3.241.0 · contained in
+> capi-release 1.256.0
+
+Applying a manifest with `Manifests()` and `capi manifests` works, failed jobs
+and failed log reads say what went wrong, and two new settings limit how
+requests are retried. Both settings are off by default, so existing callers see
+no change in how requests are retried.
+
 ### Added
 
 - `Config.SkipWriteRetries` stops POST and PATCH requests from being sent
