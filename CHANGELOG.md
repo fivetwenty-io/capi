@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `Manifests().ApplyManifest` and `capi manifests apply` work. The manifest
+  was sent base64-encoded, which CF refuses, and the job link CF returns, an
+  absolute URL, could not be read. `Spaces().ApplyManifest` was not affected.
+- `Manifests().CreateManifestDiff` and `capi manifests diff` send the manifest
+  as YAML too.
+
 ## [3.241.0] - 2026-12-29
 
 > **Versions:** fw-capi 3.241.0 · targets CF API V3 3.241.0 · contained in
