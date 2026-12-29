@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"reflect"
 	"strconv"
 
 	"github.com/fivetwenty-io/capi/v3/internal/constants"
@@ -84,12 +83,13 @@ func handleManifestOutput(job *capi.Job, wait bool, client capi.Client, ctx cont
 		if wait {
 			_, _ = os.Stdout.WriteString("\nWaiting for job to complete...\n")
 
-			completedJob, err := client.Jobs().PollUntilComplete(ctx, job.GUID)
+			// A failed job comes back as an error, with its details.
+			_, err := client.Jobs().PollUntilComplete(ctx, job.GUID)
 			if err != nil {
 				return fmt.Errorf("failed to wait for job: %w", err)
 			}
 
-			handleJobCompletion(completedJob)
+			_, _ = os.Stdout.WriteString("✓ Manifest applied successfully\n")
 		}
 	}
 
@@ -277,39 +277,6 @@ func newManifestsDiffCommand() *cobra.Command {
 	cmd.Flags().StringVarP(&manifestPath, "file", "f", "manifest.yml", "Path to manifest file")
 
 	return cmd
-}
-
-// handleJobCompletion handles the display of job completion results.
-func handleJobCompletion(completedJob any) {
-	// Use reflection to access job fields since we don't know the exact type
-	jobValue := reflect.ValueOf(completedJob)
-
-	stateField := jobValue.FieldByName("State")
-	if !stateField.IsValid() {
-		return
-	}
-
-	state := stateField.String()
-	if state == "COMPLETE" {
-		_, _ = os.Stdout.WriteString("✓ Manifest applied successfully\n")
-
-		return
-	}
-
-	_, _ = fmt.Fprintf(os.Stdout, "Job finished with state: %s\n", state)
-
-	// Check for errors
-	errorsField := jobValue.FieldByName("Errors")
-	if errorsField.IsValid() && errorsField.Len() > 0 {
-		_, _ = os.Stdout.WriteString("\nErrors:\n")
-
-		for i := range errorsField.Len() {
-			errorItem := errorsField.Index(i)
-			title := errorItem.FieldByName("Title").String()
-			detail := errorItem.FieldByName("Detail").String()
-			_, _ = fmt.Fprintf(os.Stdout, "  - %s: %s\n", title, detail)
-		}
-	}
 }
 
 // formatValue formats a value for display in the diff table.
