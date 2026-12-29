@@ -36,6 +36,30 @@ capi routes list-shared myapp.example.com
 capi routes unshare myapp.example.com space2-guid
 ```
 
+## Listing an App's Routes in Go
+
+`Routes().ListForApp` lists the routes that point to an app. With include options, the same request also returns the related domains, spaces, organizations, and route policies:
+
+```go
+routes, err := client.Routes().ListForApp(ctx, appGUID, nil,
+    capi.RouteIncludeDomain, capi.RouteIncludeSpaceOrganization)
+if err != nil {
+    return err
+}
+
+included, err := capi.RouteIncludedFrom(routes)
+if err != nil {
+    return err
+}
+
+for _, domain := range included.Domains {
+    fmt.Println(domain.Name)
+}
+```
+
+- `include` on this endpoint needs CF API V3 3.241.0 (capi-release 1.256.0). Earlier versions ignore it and return no included resources. With those, use `Routes().List` and `capi.WithRouteAppGUIDs(appGUID)`, which takes the same include options.
+- Domains, organizations, and route policies that the user cannot read are left out, so a route's domain or organization can be missing from the result.
+
 ## Use Cases
 
 - **Multi-tenancy**: Share routes between development and staging spaces
@@ -107,5 +131,6 @@ capi routes transfer --help
 All implemented features are compatible with Cloud Foundry API v3.240.0 and follow the official CF API specification for:
 
 - `/v3/routes/{guid}/relationships/shared_spaces` - Route sharing
+- `/v3/apps/{guid}/routes` - Routes of an app
 
 For complete API documentation, see the [Cloud Foundry API v3 specification](https://v3-apidocs.cloudfoundry.org/).
