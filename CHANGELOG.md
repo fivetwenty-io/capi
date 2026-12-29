@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.241.0] - 2026-12-29
+
+> **Versions:** fw-capi 3.241.0 · targets CF API V3 3.241.0 · contained in
+> capi-release 1.256.0
+
+`GET /v3/apps/:guid/routes` now takes `include`, so one request returns an
+app's routes with their domains, spaces, organizations, and route policies.
+`Routes().ListForApp` has had the options since 3.238.2, and this is the first
+CF API version that answers them. It is also the first version where CF API V2
+cannot be turned on. The Go API is unchanged from 3.240.3.
+
+### Added
+
+- The route guide shows how to list an app's routes with included resources.
+
+### Changed
+
+- `Routes().ListForApp` documents that `include` needs CF API V3 3.241.0. A
+  test now covers all four include values.
+- The feature guides state compatibility with CF API v3.241.0.
+- Server behavior changes in 3.241.0 that callers may see:
+  - CF API V2 is off for good. capi-release 1.256.0 removes the
+    `cc.temporary_enable_v2` property, and the links from `GetRoot` never
+    contain `cloud_controller_v2`. This client makes no V2 requests. For a
+    foundation that still needs V2, stay on capi-release 1.255.0; fw-capi
+    3.240.3 targets its CF API version.
+  - Included domains and organizations that the user cannot read are left out
+    of route responses: the route list, a single route, and an app's routes.
+    A route's domain or organization can be missing from the included
+    resources.
+
 ## [3.240.3] - 2026-12-29
 
 > **Versions:** fw-capi 3.240.3 · targets CF API V3 3.240.0 · contained in
