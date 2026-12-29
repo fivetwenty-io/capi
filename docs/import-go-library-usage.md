@@ -5,13 +5,13 @@
 ### Install as a Library
 
 ```bash
-go get github.com/fivetwenty-io/capi/v3@v3.240.3
+go get github.com/fivetwenty-io/capi/v3@v3.241.0
 ```
 
 ### Install the CLI Tool
 
 ```bash
-go install github.com/fivetwenty-io/capi/v3/cmd/capi@v3.240.3
+go install github.com/fivetwenty-io/capi/v3/cmd/capi@v3.241.0
 ```
 
 After installation, the `capi` command will be available in your `$GOPATH/bin` or `$HOME/go/bin`.
@@ -124,11 +124,11 @@ capi-release 1.255.0 (CF API V3 3.240.0) is the last one with the
 on. capi-release 1.256.0 (CF API V3 3.241.0) removes the property, and V2 stays
 off. This client uses only V3, so it works with V2 on or off.
 
-Current version: **v3.240.3** (implements CF API v3.240.0)
+Current version: **v3.241.0** (implements CF API v3.241.0)
 
 To import a specific version:
 ```bash
-go get github.com/fivetwenty-io/capi/v3@v3.240.3
+go get github.com/fivetwenty-io/capi/v3@v3.241.0
 ```
 
 For the latest version:
