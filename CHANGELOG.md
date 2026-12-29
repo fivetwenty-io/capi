@@ -669,6 +669,17 @@ Adds support for the CF API 3.226.0–3.229.0 delta (upstream capi-release
   header, which this client follows, so no client change is required.
 - CF API 3.228.0 (capi-release 1.243.0) carried no API surface changes.
 
+## [3.225.1] - 2026-07-20
+
+Code clean-up. The CF API version this release targets is unchanged at
+3.225.0.
+
+### Changed
+
+- Exported signatures and fields spell `interface{}` as `any`, which is the
+  same type.
+- Lint findings are fixed across the client, the CLI, and the examples.
+
 ## [3.225.0] - 2026-07-16
 
 Adds support for the CF API 3.223.0–3.225.0 delta (upstream capi-release
