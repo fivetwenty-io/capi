@@ -904,6 +904,19 @@ func (m *MockAppsClient) Restart(ctx context.Context, guid string) (*capi.App, e
 	return result, nil
 }
 
+func (m *MockAppsClient) ClearBuildpackCacheJob(ctx context.Context, guid string) (*capi.Job, error) {
+	args := m.Called(ctx, guid)
+
+	err := args.Error(1)
+	if err != nil {
+		return nil, fmt.Errorf("clear buildpack cache failed: %w", err)
+	}
+
+	job, _ := args.Get(0).(*capi.Job)
+
+	return job, nil
+}
+
 func (m *MockAppsClient) ClearBuildpackCache(ctx context.Context, guid string) error {
 	args := m.Called(ctx, guid)
 

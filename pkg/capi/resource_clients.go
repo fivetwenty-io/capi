@@ -66,7 +66,12 @@ type AppLogClient interface {
 type AppMiscClient interface {
 	GetSSHEnabled(ctx context.Context, guid string) (*AppSSHEnabled, error)
 	GetPermissions(ctx context.Context, guid string) (*AppPermissions, error)
+	// ClearBuildpackCache starts clearing the app's buildpack cache. It does not
+	// tell when CF is done; ClearBuildpackCacheJob does.
 	ClearBuildpackCache(ctx context.Context, guid string) error
+	// ClearBuildpackCacheJob starts clearing the app's buildpack cache and
+	// returns the job, to follow with Jobs().PollUntilComplete.
+	ClearBuildpackCacheJob(ctx context.Context, guid string) (*Job, error)
 	GetManifest(ctx context.Context, guid string) (string, error)
 }
 
@@ -335,6 +340,9 @@ type BuildpacksClient interface {
 	List(ctx context.Context, params *QueryParams, opts ...BuildpackListOption) (*ListResponse[Buildpack], error)
 	Update(ctx context.Context, guid string, request *BuildpackUpdateRequest) (*Buildpack, error)
 	Delete(ctx context.Context, guid string) (*Job, error)
+	// Upload returns before CF has processed the bits. After a first upload,
+	// the buildpack's State changes from AWAITING_UPLOAD to READY. A buildpack
+	// that already had bits stays READY.
 	Upload(ctx context.Context, guid string, bits io.Reader) (*Buildpack, error)
 }
 
@@ -370,6 +378,8 @@ type DropletsClient interface {
 	Delete(ctx context.Context, guid string) (*Job, error)
 	Copy(ctx context.Context, sourceGUID string, request *DropletCopyRequest) (*Droplet, error)
 	Download(ctx context.Context, guid string) ([]byte, error)
+	// Upload returns before CF has processed the bits. The droplet's State is
+	// PROCESSING_UPLOAD until it becomes STAGED or FAILED.
 	Upload(ctx context.Context, guid string, bits []byte) (*Droplet, error)
 }
 
