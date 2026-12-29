@@ -390,10 +390,12 @@ func newStacksCreateCommand() *cobra.Command {
 }
 
 func newStacksUpdateCommand() *cobra.Command {
+	var description, state, stateReason string
+
 	cmd := &cobra.Command{
 		Use:   "update STACK_GUID",
 		Short: "Update a stack",
-		Long:  "Update stack metadata",
+		Long:  "Update the description or the state of a stack. Only the given flags are changed.",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			stackGUID := args[0]
@@ -405,12 +407,17 @@ func newStacksUpdateCommand() *cobra.Command {
 
 			ctx := context.Background()
 
-			// For now, stacks only support metadata updates
-			request := &capi.StackUpdateRequest{
-				Metadata: &capi.Metadata{
-					Labels:      make(map[string]*string),
-					Annotations: make(map[string]*string),
-				},
+			request := &capi.StackUpdateRequest{}
+			if cmd.Flags().Changed("description") {
+				request.Description = &description
+			}
+
+			if cmd.Flags().Changed("state") {
+				request.State = &state
+			}
+
+			if cmd.Flags().Changed("state-reason") {
+				request.StateReason = &stateReason
 			}
 
 			stack, err := client.Stacks().Update(ctx, stackGUID, request)
@@ -444,11 +451,17 @@ func newStacksUpdateCommand() *cobra.Command {
 				_, _ = fmt.Fprintf(os.Stdout, "Updated stack: %s\n", stack.GUID)
 				_, _ = fmt.Fprintf(os.Stdout, "  Name:        %s\n", stack.Name)
 				_, _ = fmt.Fprintf(os.Stdout, "  Description: %s\n", stack.Description)
+				_, _ = fmt.Fprintf(os.Stdout, "  State:       %s\n", stack.State)
 			}
 
 			return nil
 		},
 	}
+
+	cmd.Flags().StringVar(&description, "description", "", "stack description, at most 250 characters (needs CF API 3.237.0)")
+	cmd.Flags().StringVar(&state, "state", "", "stack state: ACTIVE, RESTRICTED, DEPRECATED, or DISABLED")
+	cmd.Flags().StringVar(&stateReason, "state-reason", "", "why the stack state changes")
+	cmd.MarkFlagsOneRequired("description", "state", "state-reason")
 
 	return cmd
 }
