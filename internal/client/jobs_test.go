@@ -291,7 +291,7 @@ func TestJobsClient_PollUntilComplete_Failed(t *testing.T) {
 
 	job, err := jobs.PollUntilComplete(context.Background(), testJobGUID)
 	require.Error(t, err)
-	require.ErrorIs(t, err, ErrJobFailed)
+	require.ErrorIs(t, err, capi.ErrJobFailed)
 	assert.NotNil(t, job)
 	assert.Equal(t, testJobGUID, job.GUID)
 	assert.Equal(t, "service_instance.delete", job.Operation)

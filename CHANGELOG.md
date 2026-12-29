@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   requests are retried, so a create that CF finished before the failure can
   be sent twice, and end in a duplicate or a "name taken" error. Set it to
   get the first error instead. Rate-limited requests (429) are still retried.
+- `capi.ErrJobFailed` and `capi.JobFailedError` let a program tell a failed job
+  from other errors of `Jobs().PollUntilComplete`, and read CF's error codes
+  and titles from the error. The message text is unchanged.
 
 ### Fixed
 
