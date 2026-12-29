@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   absolute URL, could not be read. `Spaces().ApplyManifest` was not affected.
 - `Manifests().CreateManifestDiff` and `capi manifests diff` send the manifest
   as YAML too.
+- `capi manifests apply --wait` reports the result instead of crashing when
+  the job completes.
 
 ## [3.241.0] - 2026-12-29
 
