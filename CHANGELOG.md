@@ -38,6 +38,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Jobs().Get` and `Jobs().PollUntilComplete` accept the job that
   `ServiceBrokers().Update` returns when CF finishes the update at once. CF has
   no such job, so waiting for it failed with a 404.
+- `Apps().GetRecentLogs` and `capi apps logs` say why Log Cache could not be
+  read, such as a 401 or a refused connection. Every failed read ended in the
+  same unrelated error, "parsing log cache response: json: cannot unmarshal
+  array", and `errors.Is` could not match it.
 
 ## [3.241.0] - 2026-12-29
 
