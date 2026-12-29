@@ -566,3 +566,38 @@ func TestLifecycle_JSON(t *testing.T) {
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"data":{"stack":"cflinuxfs4"}}`, string(untyped))
 }
+
+// A custom stack is a docker:// image URI, with registry credentials next to
+// it. The API returns the URI as sent and the credentials redacted.
+func TestAppsClient_CustomStack(t *testing.T) {
+	t.Parallel()
+
+	const (
+		stack = `"buildpacks":["https://github.com/acme/bp"],"stack":"docker://registry.example.com/team/cflinuxfs4:1.268.0"`
+		sent  = `{` + stack + `,"credentials":{"registry.example.com":{"username":"bot","password":"pw"}}}`
+		reply = `{` + stack + `,"credentials":"***"}`
+	)
+
+	client := newExpectedCallClient(t, expectedCall{
+		method: http.MethodPost,
+		uri:    "/v3/apps",
+		body: `{"name":"my-app","relationships":{"space":{"data":{"guid":"space-guid"}}},` +
+			`"lifecycle":{"type":"buildpack","data":` + sent + `}}`,
+		status: http.StatusCreated,
+		reply:  `{"guid":"app-guid","lifecycle":{"type":"buildpack","data":` + reply + `}}`,
+	})
+
+	lifecycle := &capi.Lifecycle{Type: "buildpack"}
+	require.NoError(t, json.Unmarshal([]byte(sent), &lifecycle.Data))
+
+	app, err := client.Apps().Create(context.Background(), &capi.AppCreateRequest{
+		Name:          "my-app",
+		Relationships: capi.AppRelationships{Space: capi.Relationship{Data: &capi.RelationshipData{GUID: "space-guid"}}},
+		Lifecycle:     lifecycle,
+	})
+	require.NoError(t, err)
+
+	got, err := json.Marshal(app.Lifecycle.Data)
+	require.NoError(t, err)
+	assert.JSONEq(t, reply, string(got))
+}

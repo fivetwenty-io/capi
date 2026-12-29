@@ -69,6 +69,12 @@ type AppRelationships struct {
 // Data: map[string]any{"credentials": nil} in AppUpdateRequest.Lifecycle,
 // which marshals as an explicit null. Manifests carry the same value
 // through ManifestApplication.Credentials.
+//
+// The "stack" key is a stack name, or a docker:// image URI for a custom
+// stack (CF API 3.237.0, experimental, behind the diego_custom_stacks feature
+// flag). For an image in a private registry, "credentials" holds an entry for
+// the registry host with a username and password. ManifestApplication.Stack
+// takes the same values.
 type Lifecycle struct {
 	Type string         `json:"type" yaml:"type"`
 	Data map[string]any `json:"data" yaml:"data"`

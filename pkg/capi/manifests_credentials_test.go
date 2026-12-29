@@ -387,3 +387,25 @@ func TestManifestApplicationYAMLStrictAndOverlay(t *testing.T) {
 		assert.Equal(t, testStackName, app.Stack)
 	})
 }
+
+func TestManifestCustomStackYAMLRoundTrip(t *testing.T) {
+	t.Parallel()
+
+	doc := `name: a
+buildpacks:
+    - https://github.com/acme/bp
+stack: docker://registry.example.com/team/cflinuxfs4:1.268.0
+credentials:
+    registry.example.com:
+        username: bot
+        password: pw
+`
+
+	var app capi.ManifestApplication
+	require.NoError(t, yaml.Unmarshal([]byte(doc), &app))
+	assert.Equal(t, "docker://registry.example.com/team/cflinuxfs4:1.268.0", app.Stack)
+
+	encoded, err := yaml.Marshal(app)
+	require.NoError(t, err)
+	assert.YAMLEq(t, doc, string(encoded))
+}
