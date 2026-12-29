@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.240.3] - 2026-12-29
+
+> **Versions:** fw-capi 3.240.3 · targets CF API V3 3.240.0 · contained in
+> capi-release 1.255.0
+
+The release for the last CF API version that can still serve V2.
+capi-release 1.255.0 is the last one with the `cc.temporary_enable_v2`
+property; capi-release 1.256.0 (CF API V3 3.241.0) removes it. The
+`capi stacks update` command now works. The Go API is unchanged from 3.240.2.
+
+### Added
+
+- `capi stacks update` has `--description`, `--state`, and `--state-reason`
+  flags. Setting the description needs CF API V3 3.237.0.
+- `docs/cf-api-versions.md` lists which CF API V3 version each release
+  targets and which capi-release contains it. The import guide shows the
+  last six months.
+- The changelog has a section for 3.225.1, which was missing.
+- Tests cover custom stacks (experimental, CF API V3 3.237.0): a `docker://`
+  stack with registry credentials, on an app and in a manifest. The
+  `Lifecycle` documentation describes them.
+
+### Fixed
+
+- `capi stacks update` sent an empty update and reported success without
+  changing anything. It now returns an error when no flag is given.
+
 ## [3.240.2] - 2026-12-24
 
 App actions and process scaling return the resource the API sends, and the
