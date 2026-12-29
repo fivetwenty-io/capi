@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   request with a 429 and names the wait in `Retry-After`. When CF asks for
   longer, the caller gets the 429 error at once. The default is unchanged: the
   client waits as long as CF asks, which `RetryWaitMax` does not limit.
+- `Apps().ClearBuildpackCacheJob` clears an app's buildpack cache and returns
+  the job, so a program can wait for it. `Apps().ClearBuildpackCache` is
+  unchanged. A program with its own implementation of `capi.AppsClient`, such
+  as a test fake, must add the method.
 
 ### Fixed
 

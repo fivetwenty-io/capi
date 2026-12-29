@@ -345,6 +345,18 @@ func (c *AppsClient) ClearBuildpackCache(ctx context.Context, guid string) error
 	return nil
 }
 
+// ClearBuildpackCacheJob implements capi.AppsClient.ClearBuildpackCacheJob.
+func (c *AppsClient) ClearBuildpackCacheJob(ctx context.Context, guid string) (*capi.Job, error) {
+	path := fmt.Sprintf("/v3/apps/%s/actions/clear_buildpack_cache", guid)
+
+	resp, err := c.httpClient.Post(ctx, path, nil)
+	if err != nil {
+		return nil, fmt.Errorf("clearing buildpack cache: %w", err)
+	}
+
+	return jobFromAsyncResponse(resp, "clearing buildpack cache")
+}
+
 // GetManifest implements capi.AppsClient.GetManifest.
 func (c *AppsClient) GetManifest(ctx context.Context, guid string) (string, error) {
 	path := fmt.Sprintf("/v3/apps/%s/manifest", guid)
