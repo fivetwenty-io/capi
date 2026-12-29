@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/fivetwenty-io/capi/v3/internal/auth"
@@ -79,6 +80,46 @@ func WithRetryConfig(retryMax int, retryWaitMin, retryWaitMax time.Duration) Opt
 		c.httpClient.RetryWaitMin = retryWaitMin
 		c.httpClient.RetryWaitMax = retryWaitMax
 	}
+}
+
+// WithSkipWriteRetries stops POST and PATCH requests from being sent again
+// after a failure CF may have caused while, or after, acting on them.
+func WithSkipWriteRetries() Option {
+	return func(c *Client) {
+		next := c.httpClient.CheckRetry
+
+		c.httpClient.CheckRetry = func(ctx context.Context, resp *http.Response, err error) (bool, error) {
+			retry, checkErr := next(ctx, resp, err)
+
+			// CF refuses a rate-limited request before doing any work.
+			rateLimited := err == nil && resp.StatusCode == http.StatusTooManyRequests
+			if retry && !rateLimited && isWrite(resp, err) {
+				return false, err
+			}
+
+			return retry, checkErr
+		}
+	}
+}
+
+// isWrite reports whether the request behind a retry decision was a POST or a
+// PATCH. After a redirect it looks at the first request, the one a retry sends.
+func isWrite(resp *http.Response, err error) bool {
+	var method string
+
+	var urlErr *url.Error
+	if errors.As(err, &urlErr) {
+		method = strings.ToUpper(urlErr.Op) // net/http writes it as "Post"
+	} else if resp != nil && resp.Request != nil {
+		first := resp.Request
+		for first.Response != nil && first.Response.Request != nil {
+			first = first.Response.Request
+		}
+
+		method = first.Method
+	}
+
+	return method == http.MethodPost || method == http.MethodPatch
 }
 
 // NewClient creates a new HTTP client.

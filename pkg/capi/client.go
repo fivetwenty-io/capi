@@ -142,7 +142,9 @@ type Logger interface {
 //
 // Per-request timeouts should generally be controlled via context passed to
 // client methods. Retry behavior can be tuned via RetryMax/RetryWaitMin/
-// RetryWaitMax. For foundations with self-signed or private-CA certificates,
+// RetryWaitMax. By default a create or update is retried like a read, so one
+// that CF finished before the failure can be sent twice; set SkipWriteRetries to
+// send it once. For foundations with self-signed or private-CA certificates,
 // set CACertPEM (verification stays enabled). SkipTLSVerify disables
 // verification entirely and is only honored when the environment variable
 // CAPI_DEV_MODE is set to "true" or "1"; do not use it in production.
@@ -183,6 +185,12 @@ type Config struct {
 	RetryWaitMin time.Duration
 	// RetryWaitMax: maximum backoff between retries. Applied when RetryMax > 0.
 	RetryWaitMax time.Duration
+	// SkipWriteRetries: when true, POST and PATCH requests are not sent again
+	// after a 5xx or a connection error, because CF may already have acted on
+	// them. The caller gets the error from the first attempt. Requests refused
+	// by rate limiting (429) are still retried. Default false: every request is
+	// retried, so a create that CF finished can be sent a second time.
+	SkipWriteRetries bool
 	// Debug: enables verbose HTTP request/response logging when a Logger is provided.
 	Debug bool
 	// Logger: optional structured logger used by the HTTP layer and helpers.

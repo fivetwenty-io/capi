@@ -301,6 +301,10 @@ func createHTTPClientOptions(config *capi.Config) []http.Option {
 		httpOpts = append(httpOpts, http.WithRetryConfig(config.RetryMax, retryWaitMin, retryWaitMax))
 	}
 
+	if config.SkipWriteRetries {
+		httpOpts = append(httpOpts, http.WithSkipWriteRetries())
+	}
+
 	return httpOpts
 }
 
