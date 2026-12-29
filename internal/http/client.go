@@ -122,6 +122,28 @@ func isWrite(resp *http.Response, err error) bool {
 	return method == http.MethodPost || method == http.MethodPatch
 }
 
+// WithMaxRateLimitWait stops a rate-limited request from being sent again when
+// CF asks for a longer wait than the given one.
+func WithMaxRateLimitWait(longest time.Duration) Option {
+	return func(c *Client) {
+		next := c.httpClient.CheckRetry
+
+		c.httpClient.CheckRetry = func(ctx context.Context, resp *http.Response, err error) (bool, error) {
+			retry, checkErr := next(ctx, resp, err)
+
+			if retry && err == nil && resp.StatusCode == http.StatusTooManyRequests {
+				// With no backoff of its own, this returns only what
+				// Retry-After asks for.
+				asked := retryablehttp.DefaultBackoff(0, 0, 0, resp)
+
+				return asked <= longest, nil
+			}
+
+			return retry, checkErr
+		}
+	}
+}
+
 // NewClient creates a new HTTP client.
 func NewClient(baseURL string, tokenManager auth.TokenManager, opts ...Option) *Client {
 	retryClient := retryablehttp.NewClient()

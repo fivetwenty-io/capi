@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `capi.ErrJobFailed` and `capi.JobFailedError` let a program tell a failed job
   from other errors of `Jobs().PollUntilComplete`, and read CF's error codes
   and titles from the error. The message text is unchanged.
+- `Config.MaxRateLimitWait` limits how long the client waits when CF refuses a
+  request with a 429 and names the wait in `Retry-After`. When CF asks for
+  longer, the caller gets the 429 error at once. The default is unchanged: the
+  client waits as long as CF asks, which `RetryWaitMax` does not limit.
 
 ### Fixed
 

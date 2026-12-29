@@ -305,6 +305,10 @@ func createHTTPClientOptions(config *capi.Config) []http.Option {
 		httpOpts = append(httpOpts, http.WithSkipWriteRetries())
 	}
 
+	if config.MaxRateLimitWait > 0 {
+		httpOpts = append(httpOpts, http.WithMaxRateLimitWait(config.MaxRateLimitWait))
+	}
+
 	return httpOpts
 }
 
