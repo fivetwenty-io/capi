@@ -31,6 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as YAML too.
 - `capi manifests apply --wait` reports the result instead of crashing when
   the job completes.
+- `Jobs().Get` and `Jobs().PollUntilComplete` accept the job that
+  `ServiceBrokers().Update` returns when CF finishes the update at once. CF has
+  no such job, so waiting for it failed with a 404.
 
 ## [3.241.0] - 2026-12-29
 

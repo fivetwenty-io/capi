@@ -108,15 +108,9 @@ func (c *ServiceBrokersClient) Update(ctx context.Context, guid string, request 
 	}
 
 	// Create a synthetic completed job for consistency
-	job := &capi.Job{
-		Resource: capi.Resource{
-			GUID:      "sync-job-" + broker.GUID,
-			CreatedAt: broker.UpdatedAt,
-			UpdatedAt: broker.UpdatedAt,
-		},
-		Operation: "service_broker.update",
-		State:     "COMPLETE",
-	}
+	job := completedSyncJob(syncJobPrefix + broker.GUID)
+	job.CreatedAt = broker.UpdatedAt
+	job.UpdatedAt = broker.UpdatedAt
 
 	return job, nil
 }
