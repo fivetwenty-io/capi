@@ -5,13 +5,13 @@
 ### Install as a Library
 
 ```bash
-go get github.com/fivetwenty-io/capi/v3@v3.241.0
+go get github.com/fivetwenty-io/capi/v3@v3.241.1
 ```
 
 ### Install the CLI Tool
 
 ```bash
-go install github.com/fivetwenty-io/capi/v3/cmd/capi@v3.241.0
+go install github.com/fivetwenty-io/capi/v3/cmd/capi@v3.241.1
 ```
 
 After installation, the `capi` command will be available in your `$GOPATH/bin` or `$HOME/go/bin`.
@@ -110,7 +110,7 @@ Last evaluated: CF API V3 3.241.0 on 2026-12-29
 
 | CF API V3 | Contained in capi-release | fw-capi |
 |---|---|---|
-| 3.241.0 | 1.256.0 (2026-12-29) | 3.241.0 (2026-12-29) |
+| 3.241.0 | 1.256.0 (2026-12-29) | 3.241.0 and 3.241.1 (2026-12-29) |
 | 3.239.0–3.240.0 | 1.254.0–1.255.0 (2026-12-04 to 2026-12-17) | 3.240.0, 3.240.1 and 3.240.2 (2026-12-24), 3.240.3 (2026-12-29) |
 | 3.237.0–3.238.0 | 1.252.0–1.253.0 (2026-11-12 to 2026-12-01) | 3.238.0 (2026-12-01), 3.238.1 (2026-12-09), 3.238.2 (2026-12-24) |
 | 3.230.0–3.236.0 | 1.245.0–1.251.0 (2026-09-04 to 2026-10-30) | 3.236.0 (2026-10-30), 3.236.1 (2026-11-11), 3.236.2 (2026-11-19) |
@@ -124,11 +124,11 @@ capi-release 1.255.0 (CF API V3 3.240.0) is the last one with the
 on. capi-release 1.256.0 (CF API V3 3.241.0) removes the property, and V2 stays
 off. This client uses only V3, so it works with V2 on or off.
 
-Current version: **v3.241.0** (implements CF API v3.241.0)
+Current version: **v3.241.1** (implements CF API v3.241.0)
 
 To import a specific version:
 ```bash
-go get github.com/fivetwenty-io/capi/v3@v3.241.0
+go get github.com/fivetwenty-io/capi/v3@v3.241.1
 ```
 
 For the latest version:
