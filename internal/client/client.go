@@ -428,7 +428,9 @@ func (c *Client) GetInfo(ctx context.Context) (*capi.Info, error) {
 
 // GetRoot implements capi.Client.GetRoot.
 // It fetches the CF API root (/) which contains platform-level links
-// such as app_ssh, login, uaa, cloud_controller_v2, and cloud_controller_v3.
+// such as app_ssh, login, uaa, and cloud_controller_v3. The cloud_controller_v2
+// link is there only while CF API V2 is on, and never from CF API V3 3.241.0
+// (capi-release 1.256.0), which switched V2 off for good.
 func (c *Client) GetRoot(ctx context.Context) (*capi.RootInfo, error) {
 	resp, err := c.httpClient.Get(ctx, "/", nil)
 	if err != nil {
