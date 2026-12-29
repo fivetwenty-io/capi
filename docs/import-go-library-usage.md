@@ -104,7 +104,24 @@ spacesResp, err := client.Spaces().List(ctx, params)
 
 ## Versioning
 
-This module uses semantic versioning aligned with the Cloud Foundry API v3 specification version it implements.
+Each release of this module (fw-capi) targets one CF API V3 version. The Cloud Controller in a capi-release serves that API. The major and minor numbers of fw-capi match the CF API version; its patch number is for client-only changes. capi-release has its own numbering. One fw-capi release can cover several CF API versions, so a gap in its numbers is not a missed version.
+
+Last evaluated: CF API V3 3.240.0 on 2026-12-22
+
+| CF API V3 | Contained in capi-release | fw-capi |
+|---|---|---|
+| 3.239.0–3.240.0 | 1.254.0–1.255.0 (2026-12-04 to 2026-12-17) | 3.240.0, 3.240.1 and 3.240.2 (2026-12-24), 3.240.3 (2026-12-29) |
+| 3.237.0–3.238.0 | 1.252.0–1.253.0 (2026-11-12 to 2026-12-01) | 3.238.0 (2026-12-01), 3.238.1 (2026-12-09), 3.238.2 (2026-12-24) |
+| 3.230.0–3.236.0 | 1.245.0–1.251.0 (2026-09-04 to 2026-10-30) | 3.236.0 (2026-10-30), 3.236.1 (2026-11-11), 3.236.2 (2026-11-19) |
+| 3.226.0–3.229.0 | 1.241.0–1.244.0 (2026-07-31 to 2026-09-03) | 3.229.0 and 3.229.1 (2026-09-03), 3.229.2 (2026-09-15) |
+| 3.223.0–3.225.0 | 1.238.0–1.240.0 (2026-06-24 to 2026-07-16) | 3.225.0 (2026-07-16), 3.225.1 (2026-07-20) |
+
+See [CF API V3 versions](cf-api-versions.md) for older releases.
+
+capi-release 1.255.0 (CF API V3 3.240.0) is the last one with the
+`cc.temporary_enable_v2` property, which lets an operator turn CF API V2 back
+on. capi-release 1.256.0 (CF API V3 3.241.0) removes the property, and V2 stays
+off. This client uses only V3, so it works with V2 on or off.
 
 Current version: **v3.240.2** (implements CF API v3.240.0)
 
