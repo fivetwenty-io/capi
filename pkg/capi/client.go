@@ -191,6 +191,12 @@ type Config struct {
 	// by rate limiting (429) are still retried. Default false: every request is
 	// retried, so a create that CF finished can be sent a second time.
 	SkipWriteRetries bool
+	// MaxRateLimitWait: longest wait the client accepts when CF refuses a
+	// request with a 429 and names the wait in Retry-After. When CF asks for
+	// longer, the request is not retried and the caller gets the 429 error
+	// (ErrRateLimited) at once. Zero, the default, waits as long as CF asks,
+	// even past RetryWaitMax, which does not limit this wait.
+	MaxRateLimitWait time.Duration
 	// Debug: enables verbose HTTP request/response logging when a Logger is provided.
 	Debug bool
 	// Logger: optional structured logger used by the HTTP layer and helpers.
