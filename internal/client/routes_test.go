@@ -346,7 +346,7 @@ func TestRoutesClient_ListForApp(t *testing.T) {
 		query := request.URL.Query()
 		assert.Equal(t, "2", query.Get("page"))
 		assert.Equal(t, "api", query.Get("hosts"))
-		assert.Equal(t, "domain,space.organization", query.Get("include"))
+		assert.Equal(t, "domain,space,space.organization,route_policies", query.Get("include"))
 
 		writer.Header().Set("Content-Type", "application/json")
 		_, _ = writer.Write([]byte(`{
@@ -355,7 +355,8 @@ func TestRoutesClient_ListForApp(t *testing.T) {
 			"included": {
 				"domains": [{"guid": "domain-1", "name": "example.com"}],
 				"spaces": [{"guid": "space-1", "name": "dev"}],
-				"organizations": [{"guid": "org-1", "name": "acme"}]
+				"organizations": [{"guid": "org-1", "name": "acme"}],
+				"route_policies": [{"guid": "policy-1", "source": "cf:any"}]
 			}
 		}`))
 	}))
@@ -367,7 +368,8 @@ func TestRoutesClient_ListForApp(t *testing.T) {
 	params := capi.NewQueryParams().WithPage(2).WithFilter("hosts", "api")
 
 	list, err := client.Routes().ListForApp(context.Background(), testAppGUID, params,
-		capi.RouteIncludeDomain, capi.RouteIncludeSpaceOrganization)
+		capi.RouteIncludeDomain, capi.RouteIncludeSpace,
+		capi.RouteIncludeSpaceOrganization, capi.RouteIncludeRoutePolicies)
 	require.NoError(t, err)
 	require.Len(t, list.Resources, 1)
 	assert.Equal(t, "route-1", list.Resources[0].GUID)
@@ -380,6 +382,8 @@ func TestRoutesClient_ListForApp(t *testing.T) {
 	assert.Equal(t, "dev", included.Spaces[0].Name)
 	require.Len(t, included.Organizations, 1)
 	assert.Equal(t, "acme", included.Organizations[0].Name)
+	require.Len(t, included.RoutePolicies, 1)
+	assert.Equal(t, "cf:any", included.RoutePolicies[0].Source)
 }
 
 func TestRoutesClient_ListForAppNotFound(t *testing.T) {
