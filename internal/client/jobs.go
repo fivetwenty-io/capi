@@ -3,9 +3,7 @@ package client
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/fivetwenty-io/capi/v3/internal/constants"
@@ -14,11 +12,6 @@ import (
 )
 
 // JobsClient implements capi.JobsClient.
-// Static errors for err113 compliance.
-var (
-	ErrJobFailed = errors.New("job failed")
-)
-
 type JobsClient struct {
 	httpClient   *http.Client
 	pollInterval time.Duration
@@ -72,7 +65,7 @@ func (c *JobsClient) PollUntilComplete(ctx context.Context, guid string) (*capi.
 	// Check if already in terminal state
 	if isJobComplete(job) {
 		if job.State == constants.JobStateFailed {
-			return job, fmt.Errorf("%w: %s", ErrJobFailed, formatJobErrors(job))
+			return job, &capi.JobFailedError{Errors: job.Errors}
 		}
 
 		return job, nil
@@ -92,7 +85,7 @@ func (c *JobsClient) PollUntilComplete(ctx context.Context, guid string) (*capi.
 
 			if isJobComplete(job) {
 				if job.State == constants.JobStateFailed {
-					return job, fmt.Errorf("%w: %s", ErrJobFailed, formatJobErrors(job))
+					return job, &capi.JobFailedError{Errors: job.Errors}
 				}
 
 				return job, nil
@@ -104,26 +97,4 @@ func (c *JobsClient) PollUntilComplete(ctx context.Context, guid string) (*capi.
 // isJobComplete checks if a job is in a terminal state.
 func isJobComplete(job *capi.Job) bool {
 	return job.State == "COMPLETE" || job.State == constants.JobStateFailed
-}
-
-// formatJobErrors formats job errors for display.
-func formatJobErrors(job *capi.Job) string {
-	if len(job.Errors) == 0 {
-		return "no error details available"
-	}
-
-	if len(job.Errors) == 1 {
-		return job.Errors[0].Detail
-	}
-
-	// Multiple errors
-	var errBuilder strings.Builder
-
-	errBuilder.WriteString("multiple errors:")
-
-	for i, err := range job.Errors {
-		fmt.Fprintf(&errBuilder, "\n  %d. %s", i+1, err.Detail)
-	}
-
-	return errBuilder.String()
 }

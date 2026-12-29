@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 )
 
 // APIError represents an error from the CF API.
@@ -43,6 +44,46 @@ func (e *ResponseError) FirstError() *APIError {
 	}
 
 	return nil
+}
+
+// ErrJobFailed matches, with errors.Is, the error Jobs().PollUntilComplete
+// returns when CF reports the job as FAILED.
+var ErrJobFailed = errors.New("job failed")
+
+// JobFailedError is the error behind ErrJobFailed. Use errors.As to read the
+// CF error codes and titles. They say why the job failed, not how the request
+// for the job went, so IsNotFound, IsForbidden and IsUnauthorized ignore them.
+type JobFailedError struct {
+	Errors []APIError
+}
+
+// Error implements the error interface.
+func (e *JobFailedError) Error() string {
+	return fmt.Sprintf("%v: %s", ErrJobFailed, e.details())
+}
+
+// Unwrap lets errors.Is match ErrJobFailed.
+func (e *JobFailedError) Unwrap() error {
+	return ErrJobFailed
+}
+
+func (e *JobFailedError) details() string {
+	switch len(e.Errors) {
+	case 0:
+		return "no error details available"
+	case 1:
+		return e.Errors[0].Detail
+	}
+
+	var list strings.Builder
+
+	list.WriteString("multiple errors:")
+
+	for i, err := range e.Errors {
+		fmt.Fprintf(&list, "\n  %d. %s", i+1, err.Detail)
+	}
+
+	return list.String()
 }
 
 // Common error codes from the CF v3 API (cloud_controller_ng errors/v2.yml).
