@@ -45,17 +45,8 @@ func (c *ManifestsClient) ApplyManifest(ctx context.Context, spaceGUID string, m
 
 	url := fmt.Sprintf("/v3/spaces/%s/actions/apply_manifest", spaceGUID)
 
-	// Create request with YAML content type
-	req := &internalhttp.Request{
-		Method: http.MethodPost,
-		Path:   url,
-		Body:   manifest,
-		Headers: map[string]string{
-			"Content-Type": "application/x-yaml",
-		},
-	}
-
-	resp, err := c.httpClient.Do(ctx, req)
+	// Send the YAML as is: a []byte body in Do is encoded as JSON.
+	resp, err := c.httpClient.PostRaw(ctx, url, manifest, "application/x-yaml")
 	if err != nil {
 		return nil, fmt.Errorf("failed to apply manifest: %w", err)
 	}
@@ -70,21 +61,14 @@ func (c *ManifestsClient) ApplyManifest(ctx context.Context, spaceGUID string, m
 		return nil, ErrNoJobLocationReturned
 	}
 
-	// Parse job ID from location
-	var jobID string
-
-	_, err = fmt.Sscanf(jobLocation, "/v3/jobs/%s", &jobID)
+	job, err := jobRefFromLocation(jobLocation, "applying manifest")
 	if err != nil {
-		return nil, fmt.Errorf("failed to parse job location: %w", err)
+		return nil, err
 	}
 
-	// Return a minimal job object with the ID
-	return &capi.Job{
-		Resource: capi.Resource{
-			GUID: jobID,
-		},
-		State: "PROCESSING",
-	}, nil
+	job.State = "PROCESSING"
+
+	return job, nil
 }
 
 // GenerateManifest generates a manifest for an app.
@@ -120,17 +104,8 @@ func (c *ManifestsClient) CreateManifestDiff(ctx context.Context, spaceGUID stri
 
 	url := fmt.Sprintf("/v3/spaces/%s/manifest_diff", spaceGUID)
 
-	// Create request with YAML content type
-	req := &internalhttp.Request{
-		Method: http.MethodPost,
-		Path:   url,
-		Body:   manifest,
-		Headers: map[string]string{
-			"Content-Type": "application/x-yaml",
-		},
-	}
-
-	resp, err := c.httpClient.Do(ctx, req)
+	// Send the YAML as is: a []byte body in Do is encoded as JSON.
+	resp, err := c.httpClient.PostRaw(ctx, url, manifest, "application/x-yaml")
 	if err != nil {
 		return nil, fmt.Errorf("failed to create manifest diff: %w", err)
 	}
