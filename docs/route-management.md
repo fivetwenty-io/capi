@@ -128,7 +128,7 @@ capi routes transfer --help
 
 ## API Compatibility
 
-All implemented features are compatible with Cloud Foundry API v3.240.0 and follow the official CF API specification for:
+All implemented features are compatible with Cloud Foundry API v3.241.0 and follow the official CF API specification for:
 
 - `/v3/routes/{guid}/relationships/shared_spaces` - Route sharing
 - `/v3/apps/{guid}/routes` - Routes of an app
