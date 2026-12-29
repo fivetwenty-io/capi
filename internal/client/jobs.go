@@ -4,12 +4,27 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/fivetwenty-io/capi/v3/internal/constants"
 	"github.com/fivetwenty-io/capi/v3/internal/http"
 	"github.com/fivetwenty-io/capi/v3/pkg/capi"
 )
+
+// syncJobPrefix marks the GUID of a job this client made up because CF finished
+// the work without one. CF does not know these jobs.
+const syncJobPrefix = "sync-job-"
+
+// completedSyncJob returns the job for a service broker update CF finished
+// without one.
+func completedSyncJob(guid string) *capi.Job {
+	return &capi.Job{
+		Resource:  capi.Resource{GUID: guid},
+		Operation: "service_broker.update",
+		State:     "COMPLETE",
+	}
+}
 
 // JobsClient implements capi.JobsClient.
 type JobsClient struct {
@@ -29,6 +44,10 @@ func NewJobsClient(httpClient *http.Client) *JobsClient {
 
 // Get implements capi.JobsClient.Get.
 func (c *JobsClient) Get(ctx context.Context, guid string) (*capi.Job, error) {
+	if strings.HasPrefix(guid, syncJobPrefix) {
+		return completedSyncJob(guid), nil
+	}
+
 	path := "/v3/jobs/" + guid
 
 	resp, err := c.httpClient.Get(ctx, path, nil)
