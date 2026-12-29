@@ -710,7 +710,6 @@ func (c *AppsClient) buildLogCacheURL(logCacheURL, path string) (string, error) 
 	return baseURL.String(), nil
 }
 
-// makeLogCacheRequest makes an authenticated request to the log cache endpoint.
 // createLogCacheRequest creates an HTTP request for the log cache endpoint.
 func (c *AppsClient) createLogCacheRequest(ctx context.Context, endpoint string, query url.Values) (*http.Request, error) {
 	parsedURL, err := url.Parse(endpoint)
@@ -749,13 +748,9 @@ func (c *AppsClient) handleLogCacheResponse(resp *http.Response) (*internalhttp.
 		return nil, fmt.Errorf("reading response body: %w", err)
 	}
 
-	// Handle various error cases by returning empty logs
-	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode >= constants.HTTPStatusBadRequest || len(body) == 0 {
-		return &internalhttp.Response{
-			StatusCode: constants.HTTPStatusOK,
-			Body:       []byte(`{"envelopes":[]}`),
-			Headers:    make(map[string][]string),
-		}, nil
+	if resp.StatusCode >= constants.HTTPStatusBadRequest {
+		//nolint:wrapcheck // MapHTTPError already returns a sentinel-wrapping error; the caller adds the context.
+		return nil, capi.MapHTTPError(resp.StatusCode, body)
 	}
 
 	// Convert to internal response format
@@ -766,20 +761,12 @@ func (c *AppsClient) handleLogCacheResponse(resp *http.Response) (*internalhttp.
 	}, nil
 }
 
-// emptyLogCacheResponse returns an empty log cache response.
-func (c *AppsClient) emptyLogCacheResponse() *internalhttp.Response {
-	return &internalhttp.Response{
-		StatusCode: constants.HTTPStatusOK,
-		Body:       []byte(`{"envelopes":[]}`),
-		Headers:    make(map[string][]string),
-	}
-}
-
+// makeLogCacheRequest makes an authenticated request to the log cache endpoint.
 func (c *AppsClient) makeLogCacheRequest(ctx context.Context, endpoint string, query url.Values) (*internalhttp.Response, error) {
 	// Create the HTTP request
 	req, err := c.createLogCacheRequest(ctx, endpoint, query)
 	if err != nil {
-		return c.emptyLogCacheResponse(), nil
+		return nil, err
 	}
 
 	// Make the HTTP request
@@ -790,8 +777,7 @@ func (c *AppsClient) makeLogCacheRequest(ctx context.Context, endpoint string, q
 
 	resp, err := client.Do(req)
 	if err != nil {
-		// If the request fails (network error), return empty logs
-		return c.emptyLogCacheResponse(), nil
+		return nil, fmt.Errorf("executing request: %w", err)
 	}
 
 	defer func() {
